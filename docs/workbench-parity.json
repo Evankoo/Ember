@@ -381,22 +381,22 @@
     {
       "id": "*:only-local:.project-current-focus > .focus-note",
       "status": "intentional",
-      "reason": "完整版记录当前重点的更新日期，开源版不记录"
+      "reason": "数据：两边都按项目说明的更新时间标日期，各自是否超过 30 天不同"
     },
     {
       "id": "*:only-local:.project-current-focus > .focus-note.stale",
       "status": "intentional",
-      "reason": "完整版记录当前重点的更新日期，开源版不记录"
+      "reason": "数据：两边都按项目说明的更新时间标日期，各自是否超过 30 天不同"
     },
     {
       "id": "*:only-local:.system-current-focus > .focus-note",
       "status": "intentional",
-      "reason": "完整版记录当前重点的更新日期，开源版不记录"
+      "reason": "数据：两边都按项目说明的更新时间标日期，各自是否超过 30 天不同"
     },
     {
       "id": "*:only-local:.system-current-focus > .focus-note.stale",
       "status": "intentional",
-      "reason": "完整版记录当前重点的更新日期，开源版不记录"
+      "reason": "数据：两边都按项目说明的更新时间标日期，各自是否超过 30 天不同"
     },
     {
       "id": "project:only-local:.project-description-section > .md-table",
@@ -432,6 +432,16 @@
       "id": "settings:only-local:.settings-section-head > .button.ghost",
       "status": "intentional",
       "reason": "完整版独有：Agents 区的“扫描 Agent 文件夹”按钮，开源版没有运行 Agent"
+    },
+    {
+      "id": "*:only-core:.project-current-focus > .focus-note.stale",
+      "status": "intentional",
+      "reason": "数据：示例项目说明的更新时间超过 30 天，完整版对照项目没有"
+    },
+    {
+      "id": "*:only-local:.sidebar-project-row > .knowledge_base.sidebar-dot",
+      "status": "intentional",
+      "reason": "数据：完整版有“知识库”分类的项目，示例工作区没有"
     }
   ],
   "transparent_classes": "^(action-form)$"

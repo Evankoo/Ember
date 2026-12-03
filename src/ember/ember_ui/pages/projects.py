@@ -13,7 +13,7 @@ returns markup only (no inline script, style or event attribute). Keys (optional
   csrf               token the default save actions send
   cards              [card]; a card is
                      {slug, title, href, title_attrs, category, independent, status_key, status_label,
-                      focus, focus_href, stats: [(count, label)], lines: [text], note,
+                      focus, focus_title, focus_href, stats: [(count, label)], lines: [text], note,
                       actions: [{label, href, primary, attrs}], board_label,
                       columns: [{key, label, empty, rows: [row]}]}
                      and a row is {task_id, title, href, task_line, return_column}. `attrs` and
@@ -59,6 +59,7 @@ def card(spec: dict) -> str:
     focus = html.escape(spec.get("focus") or "")
     if spec.get("focus_href"):
         focus = f'<a href="{_esc(spec["focus_href"])}">{focus}</a>'
+    focus_title = f' title="{_esc(spec["focus_title"])}"' if spec.get("focus_title") else ""
     stats = " · ".join(f"<b>{count}</b> {html.escape(label)}" for count, label in spec.get("stats", ()))
     lines = "".join(f"<div>{html.escape(line)}</div>" for line in spec.get("lines", ()))
     actions = "".join(
@@ -74,7 +75,7 @@ def card(spec: dict) -> str:
         extra, heading, tail = "", f'<h2>{link}</h2><span class="project-status {_esc(spec.get("status_key", ""))}">{html.escape(spec.get("status_label", ""))}</span>', ""
     return (f'<article class="project-view-card{extra}" draggable="false" data-project-card="{_esc(slug)}" data-project-title="{_esc(title)}" data-work-category="{_esc(spec.get("category", ""))}"{tail}>'
             f'<div class="project-info"><div class="card-head">{heading}</div>'
-            f'<div class="project-focus"><div class="focus-label">当前主线</div><div class="focus-text">{focus}</div></div>'
+            f'<div class="project-focus"><div class="focus-label">当前主线</div><div class="focus-text"{focus_title}>{focus}</div></div>'
             f'<div class="project-metrics"><div class="project-recent-stats"><div>{stats}</div>{lines}</div><div class="project-center-meta"><span>{html.escape(spec.get("note", ""))}</span></div></div>'
             f'<div class="card-actions">{actions}</div></div>'
             f'<div class="project-view-board" aria-label="{_esc(spec.get("board_label", "项目任务看板"))}">{board}</div></article>')

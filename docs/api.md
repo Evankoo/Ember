@@ -6,7 +6,7 @@
 
 ```text
 # 系统目录
-config/projects.json          # {"projects": [{id,name,kind:project|system,description,focus,category?: 分类名, locations?: [绝对路径]}]}
+config/projects.json          # {"projects": [{id,name,kind:project|system,description,category?: 分类名, locations?: [绝对路径]}]}；当前主线只写在项目说明的“当前阶段”，0.24.0 前登记的 focus 仍可读
 config/workspace.json         # {name, documents: 文档库绝对路径, language?: "en"}（无 language 即中文；英文工作区的文档库目录名见“工作区与使用说明”）
 # 文档库（资料 ID、delivery.folder、inputs.folder 都相对文档库）
 项目/<project_id>/项目看板.md   # 项目说明正本：总览 / 工作位置与入口 / 范围与要求 / 当前阶段 / 时间线
@@ -32,7 +32,7 @@ initialize(example=False)             # 拒绝覆盖非空目录；安装契约�
 snapshot()                           # 下面的公开视图
 read_file(file_id)                    # {id,name,kind,text?,bytes,media_type}; 非文本不提供 text
 raw_file(file_id)                     # (Path, metadata)，每次重新解析并校验
-create_project(payload)              # id/name/kind:project|system/category/description/focus/overview/locations，registry + Markdown
+create_project(payload)              # id/name/kind:project|system/category/description/focus/overview/locations，registry + Markdown；focus 只写入新项目说明的“当前阶段”，不进 registry
 update_project_locations(id, {"add"|"remove": 绝对路径})  # 只改登记的工作目录，不改项目说明
 update_project_category(id, {"category": 分类名或空})  # 只改登记的分类，空值清除
 project_for_directory(dir)           # 按最具体的工作目录返回 {directory, project|None, name, location}
@@ -42,7 +42,7 @@ add_material(task_id, payload)        # kind: input|draft，name/content/purpose
                                       # 或 kind:input + staging_id（首页拖入的暂存文件，任意类型原样复制，name 默认原名，登记后移除暂存）
 stage_file(name, stream, length)      # 首页拖入文件存入系统目录 .ember/home-staging/<编号>/，单个 ≤256 MB；7 天未登记的暂存清理
 add_reference(task_id, payload)      # path/purpose；已有受控工作区文件，登记不复制
-complete_task(task_id, payload)      # confirmation:true；none/system/archive/external 可完成，delivery 禁止绕过推广
+complete_task(task_id, payload)      # confirmation:true；none/system/archive/external 可完成，delivery 禁止绕过推广；没有任何交付文件的普通 delivery 任务可加 undelivered:true 按未交付关闭（记 closed_undelivered: true）
 promote_task(task_id, payload)        # confirmation:true；草稿->正式交付并完成，拒绝目标冲突
 set_important(task_id, payload)       # important:bool, revision:int；仅改呈现台账
 set_project_order(payload)            # order:[全部项目 ID 与 independent，各一次], revision:int；项目视图卡片顺序，仅改呈现台账
@@ -66,9 +66,9 @@ bootstrap.add_bundled_skills(workspace)  # 旧工作区补装 ember-review、emb
 
 ```text
 version, workspace_name, revision, inbox_revision, project_order
-projects: [{id,name,kind:project|system,description,focus,overview,timeline:[{date,title,text}]}]
+projects: [{id,name,kind:project|system,description,focus,overview,overview_updated,timeline:[{date,title,text}]}]（overview_updated 为项目说明文件最后修改时间）
 tasks: [{id,title,project,work_type,kind:task|task_line,status,date,updated_at,artifact_mode,goal,description,current,next,
-         logs:[{date,text}],inputs:[file_id],outputs:[file_id],related:[task_id],important:bool,long_term:bool}]
+         logs:[{date,text}],inputs:[file_id],outputs:[file_id],related:[task_id],important:bool,long_term:bool,closed_undelivered:bool}]
 files: [{id,taskId,project,name,kind:input|draft|formal|inbox,relative_path,bytes,media_type,purpose}]
 inbox: [{id,name,relative_path,is_dir,label,fingerprint,bytes,file_count}]
 reports: [{id,title,date,mode,content,related_task_ids}]

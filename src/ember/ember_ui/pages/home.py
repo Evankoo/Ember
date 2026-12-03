@@ -13,9 +13,10 @@ ones may be omitted):
   configure_href   where 去配置 leads when no execution software is set up
   task_href_base   prefix of a task link ("/tasks/" or "#task/"), used for the preview's detail link
   review_href      fallback link of the preview's detail button
-  overview         {rows: [row], projects: [(slug, label)], types: [(key, label)]}; a row is
+  overview         {rows: [row], projects: [(slug, label)], types: [(key, label)], stale_days}; a row is
                    {task_id, title, href, task_line, description, project_slug, project_label,
-                    status, status_label, work_type, type_label, updated, search}
+                    status, status_label, work_type, type_label, updated, search, stale, long_term}; with
+                   stale_days set, a 久未更新 chip lists the rows marked stale
 """
 from __future__ import annotations
 
@@ -26,7 +27,9 @@ from ..marks import brand_mark_svg
 from .task_detail import task_tag
 
 OVERVIEW_BATCH = 50
-STATUS_CHOICES = (("open", "未完成"), ("active", "进行中"), ("waiting_user", "待确认"), ("blocked", "阻塞"), ("completed", "已完成"), ("all", "全部"))
+# 进行中 covers every unfinished task (the manual 待确认 and 阻塞 labels included); 伊万 2026-11-30 dropped
+# the separate 未完成, 待确认 and 阻塞 chips as unused and added 长期任务.
+STATUS_CHOICES = (("open", "进行中"), ("long_term", "长期任务"), ("completed", "已完成"), ("all", "全部"))
 SEARCH_ICON = ('<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
                'stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>')
 
@@ -100,17 +103,24 @@ def task_overview(overview: dict) -> str:
         hidden = ' class="hidden"' if index >= OVERVIEW_BATCH else ""
         tag = task_tag(row)
         description, project = _esc(row["description"]), _esc(row["project_label"])
+        stale = ' data-overview-stale="1"' if row.get("stale") else ""
+        stale += ' data-overview-long-term="1"' if row.get("long_term") else ""
         markup.append(
-            f'<tr{hidden} data-overview-search="{_esc(row["search"])}" data-overview-project="{_esc(row["project_slug"])}" data-overview-type="{_esc(row["work_type"])}" data-overview-status="{_esc(row["status"])}" data-href="{_esc(row["href"])}" tabindex="0"><td class="name"><a class="task-name" href="{_esc(row["href"])}">{html.escape(row["title"])}{tag}</a></td>'
+            f'<tr{hidden} data-overview-search="{_esc(row["search"])}" data-overview-project="{_esc(row["project_slug"])}" data-overview-type="{_esc(row["work_type"])}" data-overview-status="{_esc(row["status"])}"{stale} data-href="{_esc(row["href"])}" tabindex="0"><td class="name"><a class="task-name" href="{_esc(row["href"])}">{html.escape(row["title"])}{tag}</a></td>'
             f'<td class="desc" title="{description}">{description}</td><td class="overview-project" title="{project}">{project}</td>'
             f'<td class="overview-status"><span class="badge {_esc(row["status"])}">{html.escape(row["status_label"])}</span></td>'
             f'<td class="overview-type">{html.escape(row["type_label"])}</td><td class="overview-updated">{html.escape(row["updated"])}</td></tr>'
         )
     projects = "".join(f'<option value="{_esc(slug)}">{html.escape(label)}</option>' for slug, label in overview.get("projects", ()))
     types = "".join(f'<option value="{_esc(key)}">{html.escape(label)}</option>' for key, label in overview.get("types", ()))
+    choices = list(STATUS_CHOICES)
+    if overview.get("stale_days"):
+        choices.insert(-1, ("stale", "久未更新"))
+    stale_title = f' title="进行中超过 {overview.get("stale_days")} 天未更新"'
     chips = "".join(
-        f'<button class="chip{" active" if key == "open" else ""}" type="button" data-overview-status-choice="{key}" aria-pressed="{str(key == "open").lower()}">{label}</button>'
-        for key, label in STATUS_CHOICES
+        f'<button class="chip{" active" if key == "open" else ""}" type="button" data-overview-status-choice="{key}" aria-pressed="{str(key == "open").lower()}"'
+        f'{stale_title if key == "stale" else ""}>{label}</button>'
+        for key, label in choices
     )
     total = len(rows)
     return f'''<section class="home-all-tasks" id="homeAllTasks" aria-labelledby="taskOverviewTitle">

@@ -35,6 +35,8 @@ REQUIRED_FIELDS = (
 _ID = re.compile(r"^[a-z0-9][a-z0-9_-]{0,79}$")
 _TIME = re.compile(r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\+08:00$")
 _ZONE = timezone(timedelta(hours=8))
+# An in-progress, non-long-term task untouched for more than this many days is listed as 久未更新.
+STALE_ACTIVE_DAYS = 21
 # Two roots, as in the full system: the system folder holds rules, Skills,
 # configuration and the program; the document library holds only tasks and files.
 SYSTEM_ENTRIES = frozenset(("AGENTS.md", "SOUL.md", "MEMORY.md", "RESOLVER.md", "WORKBENCH_DESIGN.md",
@@ -129,6 +131,17 @@ class WorkspaceError(Exception):
 
 def _now() -> str:
     return datetime.now(_ZONE).strftime("%Y-%m-%d %H:%M:%S+08:00")
+
+
+def is_stale(task: dict, now: datetime | None = None) -> bool:
+    """In progress, not long-term, and untouched for more than STALE_ACTIVE_DAYS."""
+    if task.get("status") != "active" or task.get("long_term"):
+        return False
+    try:
+        updated = datetime.fromisoformat(str(task.get("updated_at") or "").replace(" ", "T"))
+    except ValueError:
+        return False
+    return ((now or datetime.now(_ZONE)) - updated).days > STALE_ACTIVE_DAYS
 
 
 def _sha_file(path: Path) -> str:
@@ -565,6 +578,9 @@ class Workspace:
                     raise WorkspaceError("任务状态与存放目录不一致。")
                 if "long_term" in metadata and metadata["long_term"] is not True:
                     raise WorkspaceError(f"{relative} 的 long_term 只能为 true，取消时删除该字段。")
+                if "closed_undelivered" in metadata and (metadata["closed_undelivered"] is not True or metadata["status"] != "completed"
+                                                         or metadata["artifact_mode"] != "delivery" or "delivery" in metadata):
+                    raise WorkspaceError(f"{relative} 的 closed_undelivered 只用于未产出文件、已关闭的 delivery 任务。")
                 if not isinstance(metadata["title"], str) or not metadata["title"].strip() or len(metadata["title"]) > self.v.title_limit:
                     raise WorkspaceError(f"任务标题必须为 1–{self.v.title_limit} 字符。")
                 if "..." in metadata["title"] or "…" in metadata["title"] or "\n" in metadata["title"] or "\r" in metadata["title"]:
@@ -800,8 +816,11 @@ class Workspace:
             projects = []
             for item in self._projects():
                 relative = self.project_card(item["id"])
+                card = self._safe(relative)
+                updated = datetime.fromtimestamp(card.stat().st_mtime, _ZONE).strftime("%Y-%m-%d %H:%M:%S+08:00") if card.is_file() else ""
+                # The card's 当前阶段 is the project's current focus; "focus" is kept only for registries written before 0.24.0.
                 projects.append({"id": item["id"], "name": item["name"], "kind": item["kind"], "description": item.get("description", ""),
-                                 "focus": item.get("focus", ""), "overview": self._text(relative),
+                                 "focus": item.get("focus", ""), "overview": self._text(relative), "overview_updated": updated,
                                  "timeline": item.get("timeline", []), "locations": item["locations"],
                                  "category": item["category"]})
             tasks = []
@@ -844,6 +863,7 @@ class Workspace:
                               "outputs": [item["id"] for item in owned if item["kind"] in ("draft", "formal")],
                               "related": metadata.get("related_task_ids", []), "important": identifier in views["important_task_ids"],
                               "long_term": metadata.get("long_term") is True,
+                              "closed_undelivered": metadata.get("closed_undelivered") is True,
                               "executor": metadata.get("executor", ""), "skills_used": metadata.get("skills_used", [])})
             inbox = []
             for path in sorted(self._safe(INBOX).iterdir(), key=lambda value: value.name):
@@ -954,7 +974,7 @@ class Workspace:
             category = self._category(payload.get("category", ""))
             overview = (self._string(payload, "overview", limit=100000)
                         or self.project_overview(name, kind, description, focus, locations, self.language))
-            record = {"id": identifier, "name": name, "kind": kind, "description": description, "focus": focus, "timeline": []}
+            record = {"id": identifier, "name": name, "kind": kind, "description": description, "timeline": []}
             if locations:
                 record["locations"] = locations
             if category:
@@ -1388,32 +1408,42 @@ class Workspace:
             if metadata["status"] == "completed":
                 raise WorkspaceError("任务已经完成。", 409)
             self._require_long_term_close(metadata, payload)
-            if metadata["artifact_mode"] == "delivery":
-                raise WorkspaceError("delivery 任务必须推广正式交付后完成。")
+            undelivered = payload.get("undelivered") is True
+            if metadata["artifact_mode"] == "delivery" and not undelivered:
+                raise WorkspaceError("delivery 任务必须推广正式交付后完成；没有产出文件、决定不做的用 undelivered:true 关闭。")
+            if undelivered and (metadata["artifact_mode"] != "delivery" or metadata["task_kind"] != "task"):
+                raise WorkspaceError("undelivered 只用于普通 delivery 任务；其他成果模式直接 complete。")
             for prefix in (self.v.draft, self.v.formal):
                 directory = self._safe(f"{prefix}/{task_id}")
                 if directory.exists() and any(item.is_file() for item in _tree(directory)):
-                    raise WorkspaceError("存在交付文件时必须登记为 delivery 并使用推广完成。")
+                    raise WorkspaceError("已有交付文件的任务不能按未交付关闭，请晋级正式交付。" if undelivered else "存在交付文件时必须登记为 delivery 并使用推广完成。")
             completed_relative = f"{TASKS}/completed/{task_id}.md"
             if self._safe(completed_relative).exists():
                 raise WorkspaceError("已存在同 ID 的完成任务卡。", 409)
             stamp = _now()
             metadata["status"] = "completed"
             metadata["updated_at"] = stamp
+            if undelivered:
+                metadata["closed_undelivered"] = True
             parts = _sections(body, self.v)
             parts.pop("下一步", None)
             if "current" in payload:
                 parts["当前结果"] = self._string(payload, "current", required=True)
+            elif undelivered:
+                parts["当前结果"] = self._w("用户确认不再交付，任务按未交付关闭。")
             elif parts["当前结果"] in ("", "尚未执行。", self._w("尚未执行。")):
                 parts["当前结果"] = self._w("用户已明确确认本轮任务结果完成。")
-            parts["执行日志"] = f"- [{stamp}] " + self._w("用户明确确认 {mode} 成果验证完成并收口；未创建或推广交付文件。", mode=metadata["artifact_mode"]) + "\n" + parts["执行日志"]
+            entry = (self._w("用户明确确认不再交付；没有任何交付文件，任务按未交付关闭。") if undelivered
+                     else self._w("用户明确确认 {mode} 成果验证完成并收口；未创建或推广交付文件。", mode=metadata["artifact_mode"]))
+            parts["执行日志"] = f"- [{stamp}] " + entry + "\n" + parts["执行日志"]
             self._atomic_text(completed_relative, self._render_task(metadata, parts), new=True)
             try:
                 path.unlink()
             except OSError as exc:
                 self._safe(completed_relative).unlink()
                 raise WorkspaceError("任务卡移动失败；原记录已保留。") from exc
-            return {"id": task_id, "status": "completed", "artifact_mode": metadata["artifact_mode"], "updated_at": stamp}
+            return {"id": task_id, "status": "completed", "artifact_mode": metadata["artifact_mode"], "updated_at": stamp,
+                    **({"closed_undelivered": True} if undelivered else {})}
 
     def set_important(self, task_id: str, payload: dict) -> dict:
         with self._lock:
@@ -1481,7 +1511,8 @@ class Workspace:
                        long_term=self._w("是" if task.get("long_term") else "否"), goal=task["goal"], description=task["description"],
                        current=task["current"], next=task["next"], related=", ".join(task["related"]) or none,
                        inputs=", ".join(task["inputs"]) or none, outputs=", ".join(task["outputs"]) or none) + "\n".join(
-            f"- {log['date']} {log['text']}" for log in task["logs"])
+            f"- {log['date']} {log['text']}" for log in task["logs"]) + (
+            "\n" + self._w("久未更新：进行中且超过 {days} 天没有更新。", days=STALE_ACTIVE_DAYS) if is_stale(task) else "")
 
     def _card_path(self, task: dict) -> str:
         return str(self.docs / TASKS / ("completed" if task["status"] == "completed" else "active") / f"{task['id']}.md")
@@ -1603,7 +1634,8 @@ class Workspace:
                     "每项结构变更分别确认；批准报告不代表批准所有变更。"),
             self._w("每组建议必须归类为 no_change、merge 或 split，并说明目标、依据、受影响任务、资料计划及生命周期处置。"
                     "合并须明确存续任务与全部来源，拆分须明确各新任务目标与来源处置。缺乏依据时保持 no_change。"
-                    "长期任务只列出，不建议完成、推广或合并。无文件交付的进行中任务逐项写“建议关闭”或“建议继续”加一句理由：卡上没有下一步、当前结果写明已完成的建议关闭，还有下一步的建议继续。任务线已停用，不要建议新建。"),
+                    "长期任务只列出，不建议完成、推广或合并。无文件交付的进行中任务逐项写“建议关闭”或“建议继续”加一句理由：卡上没有下一步、当前结果写明已完成的建议关闭，还有下一步的建议继续。任务线已停用，不要建议新建。") +
+            self._w("标着“久未更新”的任务逐项写“建议关闭”或“建议继续”，不能默认保持；delivery 任务没有任何交付文件、用户决定不做的，写“建议未交付关闭”。"),
             self._w("先读取系统目录的 `.agents/skills/ember-review/SKILL.md`，按它的步骤整理；旧工作区没有这个 Skill 时按本提示整理。") +
             self._w("输出简洁的任务判断、逐项建议和待确认问题；把整理报告用 `save_report`（工作台运行时 POST `/api/reports`）保存为 "
                     "`mode: {mode}`、`task_ids` 为所涉任务，回读后请用户在任务检视的历史整理报告中查看。保留所有原始任务、输入、交付及执行日志；"

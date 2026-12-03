@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "source_commit": "c2dd9c1ed47044ed9361b21df1716f078060d865",
+  "source_commit": "d926e5272c1d46ea08860240eb881ee3ac464501",
   "source_dir": "ui/ember_ui",
   "files": {
     "README.md": "4f0ac289b9594caa190ccff4e39ef095a37e6101165548dcd325bd2cebd178b6",
@@ -8,10 +8,10 @@
     "markdown.py": "256ae18c95aa3a250c8e3cf187c863c793f33951c31fc0cb2bb00cd5d902d595",
     "marks.py": "ada87b7a16cdfb4568e6f8238f6b76ca02a4acb9478d4300c1c945b70025fbbe",
     "pages/__init__.py": "ddf98a44eb28acdf0399d6e813c929a1879c2f1b9a93c64770fec0028fd25afa",
-    "pages/home.py": "0c213115cf175f2fdae6349e87ac30a43ece8d40941710c65407b2c6dce6b169",
+    "pages/home.py": "2ff25712013b63323254c165c8d26c7d65024eb6cc17f7c1d142c331b4efacd4",
     "pages/library.py": "0571229cfc50e1ac83832d79cad1ce70ea63cdc102c39cdb724d3b3ec751913f",
     "pages/project.py": "f3fbfa428e1586ff79972738e67bba209678e665814b0ed6cd4ef24bba31ec72",
-    "pages/projects.py": "fc883f292c4b33f041d623de25b6f255099da3ca1f640f26280a09fc5c2cfce9",
+    "pages/projects.py": "4be483420a28dbb74d139aaf10e1cabf8abb30bce72109a900b9b2ac108f2f58",
     "pages/review.py": "d1b4a38b61859a40cf5c83a9a4af389be5e49760aa709ba3f42d9da2841e448c",
     "pages/settings.py": "3ff2366dfc62a2d3c952c331050e22090e5dacd6eb5d6d472bc2103cc3a77a6f",
     "pages/shell.py": "81b80bcb2a7c5e2b7372621d1e9c936131f20c17185f6dc950c53acd46bd6868",
@@ -36,8 +36,8 @@
     "static/system.js": "444315dd227f3393c7b95e085657884db407f90065af6c039e0ae0b5f3146764",
     "static/task-detail.css": "9049689c29f16de1ae80162ed4299d3faeb0f78aca4a33b1ec0b78eff34fe877",
     "static/task-detail.js": "11c90320495648b423955865f459d5ea07cf2559f185c184786bd2c6bff71515",
-    "static/task-overview.js": "cfc9076c78d06acde0a82adb4334656e437bd09f40252c458eebe2684e9e3a2c",
-    "static/workbench.css": "396823ea4a5fb84ac1f2d5ba834a9b16ad3a108165d6da5ecf14b8e5a98a796b"
+    "static/task-overview.js": "0a87d06ac7bb33f6b3e891933ab9d96da6c8481e9de7b1e2ed6745e5dc46d2f6",
+    "static/workbench.css": "f8413d7be35afc7eb7840a9a522f64aab4d967f5bd74b1a406303ed8067ca822"
   },
   "page_styles_sha256": "6098b71e85014d1c05449df92f5b5d0f630caeb0e598fcf799edf41bc872c4e8"
 }

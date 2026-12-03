@@ -40,7 +40,7 @@ The body order is Goal, Description, Current Result, optional Next Steps, other 
 
 The basic statuses are active / waiting_user / blocked / completed. New tasks are active; waiting_user and blocked are set explicitly by the user and never inferred from missing material or a failure. Current focus is only presentation and does not change status or project.
 
-`long_term: true` marks a long-term task: it shows a “Long-term task” tag, is listed first, and its status stays active. Set or clear it by selecting tasks in Review. AI never suggests completing, promoting or merging a long-term task; it can be closed only after the user explicitly says so for that card, passing `confirm_long_term_close:true`.
+`long_term: true` marks a long-term task: it shows a “Long-term task” tag and its status stays active; task lists are sorted by latest update, and the “Long-term task” filter shows long-term tasks. Set or clear it by selecting tasks in Review. AI never suggests completing, promoting or merging a long-term task; it can be closed only after the user explicitly says so for that card, passing `confirm_long_term_close:true`.
 
 ## Inputs, Deliverables and Completion
 
@@ -48,7 +48,7 @@ Stable workspace materials are preferably recorded as references, not copied. Ne
 
 Create `Deliverables/Drafts/<task_id>/` only when there is a real result, recording a single `delivery.folder` with state:draft and generating one task-folder navigation link. After the final delivery is confirmed, copy and verify it, record state:final, the final folder and the navigation link, and complete the task; the drafts stay for traceability. Final deliverables cannot be rewritten directly, and the public edition offers no reopening.
 
-A task without deliverable files is closed through the separately confirmed completion API; never create empty folders or fake files to complete it. Completion moves the task card into tasks/completed; the task goal and evidence are kept.
+A task without deliverable files is closed through the separately confirmed completion API; never create empty folders or fake files to complete it. A delivery task that never produced any deliverable file and that the user decided not to do is closed, after the user confirms, with the completion API's `undelivered:true`; the card records `closed_undelivered: true` and it does not count as delivered. Completion moves the task card into tasks/completed; the task goal and evidence are kept. An in-progress, non-long-term task not updated for over 21 days shows as “Idle”, and a review gives a close-or-continue suggestion for each one.
 
 ## Review and Task Lines
 

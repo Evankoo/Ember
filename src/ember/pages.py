@@ -17,9 +17,13 @@ from .i18n import t
 from . import language as lang
 from datetime import datetime, timedelta
 
+from .store import STALE_ACTIVE_DAYS, is_stale
+
 from .ember_ui.pages import home, library as library_template, project as project_template, projects as projects_template, review as review_template, settings as settings_template, shell as shell_template, system as system_template, task_detail
 
 STATUS_NAMES = {"active": "进行中", "waiting_user": "待确认", "blocked": "受阻", "completed": "已完成"}
+# A project's current focus older than this many days is marked as possibly out of date.
+FOCUS_STALE_DAYS = 30
 EXECUTOR_NAMES = {"codex": "Codex", "opencode": "OpenCode", "claude-code": "Claude Code", "workbuddy": "WorkBuddy",
                   "qianwen-office": "千问办公", "doubao-work": "豆包工作", "external": "外部", "manual": "人工"}
 # Entries the program writes itself; consecutive ones of the same kind fold into one row.
@@ -131,8 +135,8 @@ def _progress(task: dict) -> str:
 def home_page_data(snapshot: dict) -> dict:
     """The home page: request input, task metadata for search rows, and the task browser."""
     projects = {item["id"]: item for item in snapshot["projects"]}
+    # Latest update first; long-term tasks are not pinned, the 长期任务 filter finds them.
     tasks = sorted(snapshot["tasks"], key=lambda item: str(item.get("updated_at") or item.get("date") or ""), reverse=True)
-    tasks.sort(key=lambda item: not item.get("long_term"))
     rows, project_options = [], {}
     for task in tasks:
         project_label = _project_name(projects, task["project"])
@@ -141,9 +145,9 @@ def home_page_data(snapshot: dict) -> dict:
         rows.append({
             "task_id": task["id"], "title": task["title"], "href": task_href(task["id"]), "long_term": bool(task.get("long_term")),
             "description": _progress(task), "project_slug": task["project"], "project_label": project_label,
-            "status": status, "status_label": t(STATUS_NAMES.get(status, status)), "work_type": work_type,
-            "type_label": t(WORK_NAMES.get(work_type, work_type)),
-            "updated": str(task.get("updated_at") or task.get("date") or "")[:16],
+            "status": status, "status_label": t("未交付关闭") if task.get("closed_undelivered") else t(STATUS_NAMES.get(status, status)),
+            "work_type": work_type, "type_label": t(WORK_NAMES.get(work_type, work_type)),
+            "updated": str(task.get("updated_at") or task.get("date") or "")[:16], "stale": is_stale(task),
             "search": " ".join(str(value or "") for value in (task["title"], task.get("description"), task.get("goal"), task.get("current"), project_label,
                                                              task["project"], task["id"], work_type, status)).lower(),
         })
@@ -157,6 +161,7 @@ def home_page_data(snapshot: dict) -> dict:
             "rows": rows,
             "projects": sorted(((slug, label) for slug, label in project_options.items() if slug), key=lambda item: item[1]),
             "types": [(key, t(label)) for key, label in WORK_NAMES.items() if any(task.get("work_type") == key for task in tasks)],
+            "stale_days": STALE_ACTIVE_DAYS,
         },
     }
 
@@ -240,6 +245,28 @@ def card_sections(markdown: str) -> dict[str, str]:
     return sections
 
 
+def project_focus(project: dict) -> dict:
+    """The project's current focus: the opening sentence of its card's 当前阶段, dated by the card's last change.
+
+    A card without 当前阶段 falls back to its older 当前重点, then to the focus that registries kept before 0.24.0.
+    """
+    sections = card_sections(project.get("overview") or "")
+    text = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", sections.get("当前阶段") or sections.get("当前重点") or "")
+    text = re.sub(r"(?m)^\s*(?:[-*+]|\d+\.)\s+", "", text).replace("`", "").replace("**", "")
+    full = " ".join(text.split())
+    if full in ("", "待确认。", t("待确认。")):
+        full = " ".join(str(project.get("focus") or "").split())
+    first = re.match(r".+?(?:[。！？]|[.!?](?=\s|$))", full)
+    result = {"focus": first.group(0) if first else full, "focus_full": full}
+    updated = str(project.get("overview_updated") or "")
+    try:
+        stamp = datetime.fromisoformat(updated.replace(" ", "T"))
+    except ValueError:
+        return {**result, "updated": ""}
+    age = (datetime.now(stamp.tzinfo) - stamp).days
+    return {**result, "updated": updated[:16], "focus_updated": updated[:10], "focus_stale": age > FOCUS_STALE_DAYS}
+
+
 def _entry_markdown(markdown: str) -> str:
     """Older cards used a three-column table without the environment; read it as this machine."""
     lines, out, index = markdown.splitlines(), [], 0
@@ -305,7 +332,7 @@ def project_page(snapshot: dict, project_id: str) -> dict | None:
         "hero_actions_html": f'<button class="button ghost" type="button" data-action="new-task" data-project="{html.escape(project_id, quote=True)}">{t("新建任务")}</button>',
         "launcher": {"confirm_label": t("开始{entity}任务并确认执行器", entity=entity), "form": {
             "hidden": [("project_id", project_id)], "attrs": [("data-execution-confirm", None), ("data-execution-label", t("开始{entity}任务", entity=entity))]}},
-        "focus": project.get("focus") or "",
+        **{key: value for key, value in project_focus(project).items() if key in ("focus", "focus_updated", "focus_stale")},
         "stats": {"active": sum(item["status"] in ("active", "waiting_user", "blocked") for item in tasks),
                   "completed": sum(item["status"] == "completed" for item in tasks)},
         "overview": {"state": "ok", "layout_id": "context", "primary_label": t(primary_label), "primary_html": primary,
@@ -340,7 +367,8 @@ def system_page(snapshot: dict, project_id: str) -> dict | None:
     visible = {item["id"] for item in (active + lines + recent)[:10]}
     project = next(item for item in snapshot["projects"] if item["id"] == project_id)
     return {
-        "title": page["title"], "eyebrow": "AI SYSTEM", "description_html": "", "focus": page["focus"], "actions": [],
+        "title": page["title"], "eyebrow": "AI SYSTEM", "description_html": "",
+        **{key: page[key] for key in ("focus", "focus_updated", "focus_stale") if key in page}, "actions": [],
         "launcher": page["launcher"],
         "health": {"label": t("正常"), "detail": t("本机工作区可读取")},
         "stats": {"active": len(active), "lines": len(lines), "records": len(tasks)},
@@ -371,7 +399,7 @@ def _project_health(tasks: list[dict], now: float) -> tuple[str, str, str]:
         return "attention", t("需要关注"), t("有受阻任务")
     if any(task["status"] == "waiting_user" for task in tasks):
         return "waiting", t("等待确认"), t("有任务等待确认")
-    if active and sum(_days_ago(task, now) > 21 for task in active) * 2 > len(active):
+    if active and sum(_days_ago(task, now) > STALE_ACTIVE_DAYS for task in active) * 2 > len(active):
         return "stalled", t("推进放缓"), t("过半进行中任务超过 21 天未更新")
     return ("normal", t("正常推进"), t("有近期更新")) if active else ("normal", t("暂无进行中"), t("当前没有进行中的任务"))
 
@@ -401,11 +429,12 @@ def projects_page_data(snapshot: dict) -> dict:
         key, label, reason = _project_health(items, now)
         attention += key != "normal"
         href = f"#project/{quote(project['id'], safe='')}"
+        focus = project_focus(project)
         cards.append({"slug": project["id"], "title": project["name"], "href": href,
                       "category": f"c:{project['category']}" if project.get("category") else "other",
-                      "status_key": key, "status_label": label, "focus": project.get("focus") or t("暂无明确推进主线"),
+                      "status_key": key, "status_label": label, "focus": focus["focus"] or t("暂无明确推进主线"), "focus_title": focus["focus_full"],
                       "stats": [(sum(task["status"] == "active" for task in items), t("进行中")), (len(recent(items, 7)), t("近 7 天完成"))],
-                      "lines": [t("最近更新 {date}", date=max((newest(task)[:16] for task in items), default='') or t('暂无'))], "note": t("状态说明：{reason}", reason=reason),
+                      "lines": [t("主线更新于 {date}", date=focus["updated"] or t("未记录"))], "note": t("状态说明：{reason}", reason=reason),
                       "actions": [{"label": t("进入项目"), "href": href, "primary": True}, review(project["id"])], "columns": board(items)})
     independent = [task for task in tasks if (task["project"] or "independent") == "independent"]
     mainline = max((task for task in independent if task["status"] == "active" and task.get("kind") == "task_line"), key=newest, default=None)

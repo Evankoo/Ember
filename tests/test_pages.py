@@ -97,6 +97,21 @@ class HomePageTests(TaskPageTests):
         self.assertNotIn('method="post"', markup)
         self.assertNotIn("<script", markup)
 
+    def test_home_sorts_by_update_and_marks_idle_and_undelivered_tasks(self):
+        tasks = [{"id": "old-long", "title": "长期", "project": "independent", "status": "active", "long_term": True, "updated_at": "2026-01-01 09:00:00+08:00"},
+                 {"id": "idle", "title": "搁置", "project": "independent", "status": "active", "updated_at": "2026-01-02 09:00:00+08:00"},
+                 {"id": "fresh", "title": "新近", "project": "independent", "status": "active", "updated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S+08:00")},
+                 {"id": "dropped", "title": "放弃", "project": "independent", "status": "completed", "closed_undelivered": True, "updated_at": "2026-01-03 09:00:00+08:00"}]
+        overview = home_page_data({"projects": [], "tasks": tasks})["overview"]
+        rows = {row["task_id"]: row for row in overview["rows"]}
+        self.assertEqual([row["task_id"] for row in overview["rows"]], ["fresh", "dropped", "idle", "old-long"])
+        self.assertEqual([key for key, row in rows.items() if row["stale"]], ["idle"])
+        self.assertEqual(rows["dropped"]["status_label"], "未交付关闭")
+        self.assertEqual(overview["stale_days"], 21)
+        markup = render_home({"projects": [], "tasks": tasks, "files": []})
+        self.assertIn('data-overview-status-choice="stale"', markup)
+        self.assertEqual(markup.count('data-overview-stale="1"'), 1)
+
     def test_search_returns_tasks_first_then_materials_with_selections(self):
         result = home_search(self.snapshot, "秋季")
         kinds = [item["kind"] for item in result["items"]]
@@ -119,6 +134,19 @@ class HomePageTests(TaskPageTests):
 
 
 class ProjectPageTests(TaskPageTests):
+    def test_project_focus_is_the_cards_current_stage(self):
+        project = {"id": "p", "name": "示例", "focus": "旧登记主线", "overview_updated": "2026-01-02 09:00:00+08:00",
+                   "overview": "## 项目总览\n\n概况\n\n## 当前阶段\n\n进入第二轮修改。`首页`已定稿，等客户反馈。\n"}
+        snapshot = {"projects": [project], "tasks": [], "files": []}
+        card = next(item for item in projects_page_data(snapshot)["cards"] if item["slug"] == "p")
+        self.assertEqual((card["focus"], card["focus_title"]), ("进入第二轮修改。", "进入第二轮修改。首页已定稿，等客户反馈。"))
+        self.assertEqual(card["lines"], ["主线更新于 2026-01-02 09:00"])
+        page = project_page(snapshot, "p")
+        self.assertEqual((page["focus"], page["focus_updated"], page["focus_stale"]), ("进入第二轮修改。", "2026-01-02", True))
+        legacy = {**project, "overview": "## 项目总览\n\n概况\n\n## 当前阶段\n\n待确认。\n", "overview_updated": ""}
+        legacy_card = next(item for item in projects_page_data({**snapshot, "projects": [legacy]})["cards"] if item["slug"] == "p")
+        self.assertEqual((legacy_card["focus"], legacy_card["lines"]), ("旧登记主线", ["主线更新于 未记录"]))
+
     def test_card_sections_and_entries(self):
         sections = card_sections("# 标题\n\n前言\n\n## 项目总览\n\n概况\n\n## 时间线\n\n- 2026-09：开始")
         self.assertEqual(sections[""], "前言")

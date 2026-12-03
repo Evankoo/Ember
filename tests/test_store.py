@@ -327,6 +327,52 @@ class StoreTests(unittest.TestCase):
         with self.assertRaisesRegex(WorkspaceError, "任务线已停用"):
             self.task("样例任务线", task_kind="task_group", related_task_ids=[first, second])
 
+    def test_delivery_task_without_files_closes_as_undelivered(self):
+        identifier = self.task("放弃的海报", artifact_mode="delivery")
+        with self.assertRaisesRegex(WorkspaceError, "undelivered:true"):
+            self.store.complete_task(identifier, {"confirmation": True})
+        result = self.store.complete_task(identifier, {"confirmation": True, "undelivered": True})
+        self.assertEqual((result["status"], result["closed_undelivered"]), ("completed", True))
+        metadata, text = self.card(identifier, "completed")
+        self.assertIs(metadata["closed_undelivered"], True)
+        self.assertNotIn("delivery", metadata)
+        self.assertIn("按未交付关闭", text)
+        view = next(item for item in Workspace(self.root).snapshot()["tasks"] if item["id"] == identifier)
+        self.assertTrue(view["closed_undelivered"])
+
+    def test_undelivered_close_refuses_tasks_with_files_or_other_modes(self):
+        drafted = self.task("有草稿的任务")
+        self.store.add_material(drafted, {"kind": "draft", "name": "成果.md", "content": "草稿"})
+        with self.assertRaisesRegex(WorkspaceError, "不能按未交付关闭"):
+            self.store.complete_task(drafted, {"confirmation": True, "undelivered": True})
+        plain = self.task("普通收口", artifact_mode="none")
+        with self.assertRaisesRegex(WorkspaceError, "undelivered 只用于"):
+            self.store.complete_task(plain, {"confirmation": True, "undelivered": True})
+        self.assertEqual(self.card(plain)[0]["status"], "active")
+
+    def test_closed_undelivered_flag_is_only_valid_on_a_closed_delivery_task(self):
+        identifier = self.task("草稿中", artifact_mode="delivery")
+        metadata, _ = self.card(identifier)
+        self.rewrite_card(identifier, {**metadata, "closed_undelivered": True})
+        with self.assertRaisesRegex(WorkspaceError, "closed_undelivered"):
+            self.store.snapshot()
+
+    def test_project_focus_lives_only_in_the_card(self):
+        self.store.create_project({"id": "seeded", "name": "新项目", "focus": "先做首页。"})
+        registry = json.loads((self.root / "config/projects.json").read_text())
+        self.assertNotIn("focus", next(item for item in registry["projects"] if item["id"] == "seeded"))
+        project = next(item for item in self.store.snapshot()["projects"] if item["id"] == "seeded")
+        self.assertIn("## 当前阶段\n\n先做首页。", project["overview"])
+        self.assertRegex(project["overview_updated"], r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\+08:00$")
+
+    def test_weekly_context_marks_idle_tasks(self):
+        idle, fresh = self.task("搁置的任务"), self.task("刚更新的任务")
+        metadata, _ = self.card(idle)
+        self.rewrite_card(idle, {**metadata, "updated_at": "2026-01-05 09:00:00+08:00"})
+        prompt = self.store.build_weekly_context({})["text"]
+        self.assertEqual(prompt.count("久未更新：进行中且超过 21 天没有更新。"), 1)
+        self.assertIn("建议未交付关闭", prompt)
+
     def test_long_term_keeps_status_and_needs_an_explicit_close(self):
         identifier = self.task()
         self.store.set_long_term(identifier, {"enabled": True})

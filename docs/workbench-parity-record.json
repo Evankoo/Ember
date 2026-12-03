@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "checked_at": "2026-11-18T07:33:33+00:00",
-  "source_commit": "c2dd9c1ed47044ed9361b21df1716f078060d865",
-  "ui_sha256": "1ed5d2043af57c8c925df312573f0f8ef09138a0f408893de8f3df5596b2e5f8",
+  "checked_at": "2026-12-03T05:12:37+00:00",
+  "source_commit": "d926e5272c1d46ea08860240eb881ee3ac464501",
+  "ui_sha256": "afc4aed8c2c29f8b324e025ef611469d579b708a3c5a07c88ed32e266de61e9f",
   "pages": [
     "home",
     "home-confirm",
@@ -22,5 +22,5 @@
     390
   ],
   "pending": 0,
-  "intentional": 102
+  "intentional": 107
 }

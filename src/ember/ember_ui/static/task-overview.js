@@ -1,4 +1,4 @@
-/* 全部任务: the home page's read-only task browser. Search, project, type and status filters stay in the
+/* 全部任务: the home page's read-only task browser. Search, project, type and status filters (久未更新 among them) stay in the
    address bar; rows load in batches as the page scrolls and open the task. Unfinished tasks are the default view; a search covers every status. The page renders
    the rows (ember_ui/pages/home.py); mount(root) wires them. Row links may be paths or #hashes. */
 (()=>{
@@ -6,7 +6,7 @@ function mount(root){
   const params=new URLSearchParams(location.search),batch=50;
   const search=document.getElementById('taskOverviewSearch'),project=document.getElementById('taskOverviewProject'),workType=document.getElementById('taskOverviewType'),chips=document.getElementById('taskOverviewStatus'),clear=document.getElementById('taskOverviewClear'),count=document.getElementById('taskOverviewCount'),scroll=document.getElementById('taskOverviewScroll'),sentinel=document.getElementById('taskOverviewSentinel'),more=document.getElementById('taskOverviewLoadMore'),empty=document.getElementById('taskOverviewEmpty');
   const rows=[...root.querySelectorAll('[data-overview-search]')];
-  let limit=batch,status=['open','all','active','completed','waiting_user','blocked'].includes(params.get('status'))?params.get('status'):'open',matches=rows;
+  let limit=batch,status=['open','all','long_term','completed','stale'].includes(params.get('status'))?params.get('status'):'open',matches=rows;
   search.value=params.get('q')||'';project.value=params.get('project')||'';workType.value=params.get('type')||'';
   function syncUrl(){
     const next=new URLSearchParams(location.search);
@@ -19,7 +19,7 @@ function mount(root){
   function render(reset=false){
     if(reset){limit=batch;scroll.scrollTop=0;}
     const query=search.value.trim().toLowerCase(),projectValue=project.value,typeValue=workType.value,view=query&&status==='open'?'all':status;
-    matches=rows.filter(row=>(!query||row.dataset.overviewSearch.includes(query))&&(!projectValue||row.dataset.overviewProject===projectValue)&&(!typeValue||row.dataset.overviewType===typeValue)&&(view==='all'||(view==='open'?row.dataset.overviewStatus!=='completed':row.dataset.overviewStatus===view)));
+    matches=rows.filter(row=>(!query||row.dataset.overviewSearch.includes(query))&&(!projectValue||row.dataset.overviewProject===projectValue)&&(!typeValue||row.dataset.overviewType===typeValue)&&(view==='all'||(view==='open'?row.dataset.overviewStatus!=='completed':view==='stale'?row.dataset.overviewStale==='1':view==='long_term'?row.dataset.overviewLongTerm==='1':row.dataset.overviewStatus===view)));
     rows.forEach(row=>row.classList.add('hidden'));
     matches.slice(0,limit).forEach(row=>row.classList.remove('hidden'));
     const shown=Math.min(limit,matches.length);
