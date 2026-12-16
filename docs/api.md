@@ -42,6 +42,8 @@ add_material(task_id, payload)        # kind: input|draft，name/content/purpose
                                       # 或 kind:input + staging_id（首页拖入的暂存文件，任意类型原样复制，name 默认原名，登记后移除暂存）
 stage_file(name, stream, length)      # 首页拖入文件存入系统目录 .ember/home-staging/<编号>/，单个 ≤256 MB；7 天未登记的暂存清理
 add_reference(task_id, payload)      # path/purpose；已有受控工作区文件，登记不复制
+register_delivery(task_id, payload={})  # 把已放进 交付/<task_id>/ 的文件登记为草稿交付；已登记返回 changed:false；目录为空或文件分在多处时拒绝；命令行 `ember delivery <task_id>`
+delivery_issues()                    # 交付目录有文件、卡上没登记的进行中任务；`ember check` 据此失败退出
 complete_task(task_id, payload)      # confirmation:true；none/system/archive/external 可完成，delivery 禁止绕过推广；没有任何交付文件的普通 delivery 任务可加 undelivered:true 按未交付关闭（记 closed_undelivered: true）
 promote_task(task_id, payload)        # confirmation:true；标为正式交付并完成，交付/ 不移动；旧草稿复制到正式交付，拒绝目标冲突
 set_important(task_id, payload)       # important:bool, revision:int；仅改呈现台账
@@ -102,6 +104,7 @@ POST /api/tasks/<id>/complete
 POST /api/tasks/<id>/promote
 POST /api/tasks/<id>/important
 POST /api/tasks/<id>/long-term
+POST /api/tasks/<id>/delivery
 POST /api/inbox/label
 POST /api/context
 POST /api/review/context

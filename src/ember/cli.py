@@ -46,6 +46,9 @@ def main(argv=None):
     serve.add_argument("--port", type=int, default=8783)
     check = commands.add_parser("check", help="读取并校验工作区")
     check.add_argument("--workspace", type=Path, help="默认使用本机登记的工作区")
+    delivery = commands.add_parser("delivery", help="把 AI 放进任务交付目录的文件登记为草稿交付")
+    delivery.add_argument("task_id")
+    delivery.add_argument("--workspace", type=Path, help="默认使用本机登记的工作区")
     use = commands.add_parser("use", help="把工作区登记为本机默认，供任意目录的 AI 找到")
     use.add_argument("workspace", type=Path)
     use.add_argument("--replace", action="store_true", help="明确替换已登记的另一个默认工作区")
@@ -151,10 +154,18 @@ def main(argv=None):
             say(f"文档库已建立：{workspace.docs}")
             say(f"启动：ember serve --workspace {args.workspace} --port 8783")
             say(f"设为本机默认（让任意目录的 AI 找到它）：ember use {args.workspace}")
+        elif args.command == "delivery":
+            result = workspace.register_delivery(args.task_id)
+            say(f"已登记草稿交付：{result['folder']}" if result["changed"] else f"已登记过：{result['folder']}（{result['state']}），未改动")
         elif args.command == "check":
             from .bootstrap import verify_workspace_contract
             verify_workspace_contract(workspace)
             state = workspace.snapshot()
+            issues = workspace.delivery_issues()
+            if issues:
+                for issue in issues:
+                    say(f"未登记交付：{issue['task_id']} 的 {', '.join(issue['folders'])} 里有文件，任务卡没有登记；运行 ember delivery {issue['task_id']}")
+                return 1
             say(f"校验通过：{len(state['projects'])} 项目 / {len(state['tasks'])} 任务 / {len(state['files'])} 文件")
             from .updates import program_outside
             outside = program_outside(workspace)

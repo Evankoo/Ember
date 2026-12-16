@@ -1326,6 +1326,54 @@ class Workspace:
                 shutil.rmtree(staged.parent, ignore_errors=True)
             return self._file_meta(self._safe(relative), kind, task_id, metadata["project"], purpose)
 
+    def _unregistered_delivery(self, identifier: str, metadata: dict) -> list[str]:
+        """Delivery folders holding real files on an active task that registers no delivery."""
+        if (metadata.get("delivery") is not None or metadata["status"] == "completed"
+                or metadata["task_kind"] != "task" or metadata["artifact_mode"] not in ("none", "delivery")):
+            return []
+        folders = []
+        for folder in (*self._one_folders(identifier), f"{self.v.draft}/{identifier}"):
+            directory = self._safe(folder)
+            if directory.is_dir() and any(path.is_file() and visible(path) for path in _tree(directory)):
+                folders.append(folder)
+        return folders
+
+    def delivery_issues(self) -> list[dict]:
+        """Active tasks whose delivery folder has files the card does not register."""
+        with self._lock:
+            self._require()
+            return [{"task_id": identifier, "folders": folders}
+                    for identifier, (_, metadata, _) in self._task_cards().items()
+                    if (folders := self._unregistered_delivery(identifier, metadata))]
+
+    def register_delivery(self, task_id: str, payload: dict | None = None) -> dict:
+        """Register files an AI placed in the task's delivery folder as its draft delivery."""
+        with self._lock:
+            self._require()
+            self._payload(payload if payload is not None else {})
+            path, metadata, body = self._task(task_id)
+            if metadata["status"] == "completed":
+                raise WorkspaceError("已完成任务不接受新增输入或草稿。", 409)
+            delivery = metadata.get("delivery")
+            if isinstance(delivery, dict) and delivery.get("folder"):
+                return {"task_id": task_id, "state": delivery.get("state"), "folder": delivery["folder"], "changed": False}
+            if metadata["task_kind"] != "task" or metadata["artifact_mode"] not in ("none", "delivery"):
+                raise WorkspaceError("只有普通任务可以登记交付；system、archive、external 任务不建交付目录。")
+            folders = self._unregistered_delivery(task_id, metadata)
+            if not folders:
+                raise WorkspaceError(self._w("交付目录里还没有文件：先把成果放进 {folder}/ 再登记。", folder=f"{self.v.delivery}/{task_id}"))
+            if len(folders) > 1:
+                raise WorkspaceError(self._w("交付文件分散在多个文件夹（{folders}），请先合并到一个再登记。", folders=", ".join(folders)))
+            folder = folders[0] + "/"
+            stamp = _now()
+            metadata["artifact_mode"] = "delivery"
+            metadata["delivery"] = {"state": "draft", "folder": folder}
+            metadata["updated_at"] = stamp
+            parts = _sections(body, self.v)
+            parts["执行日志"] = f"- [{stamp}] " + self._w("登记交付：{folder}（草稿）。", folder=folder) + "\n" + parts["执行日志"]
+            self._atomic_text(self._rel(path), self._render_task(metadata, parts))
+            return {"task_id": task_id, "state": "draft", "folder": folder, "changed": True}
+
     def add_reference(self, task_id: str, payload: dict) -> dict:
         with self._lock:
             self._require()

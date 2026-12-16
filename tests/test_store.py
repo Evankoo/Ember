@@ -646,6 +646,49 @@ class StoreTests(unittest.TestCase):
         self.assertEqual(text.count("## Quick Navigation"), 1)
         self.assertIn(f"../../交付/{identifier}/", text)
 
+    def test_a_file_an_ai_placed_in_the_folder_is_registered_by_command(self):
+        identifier = self.task()
+        with self.assertRaises(WorkspaceError):
+            self.store.register_delivery(identifier)
+        (self.docs / f"交付/{identifier}").mkdir(parents=True)
+        (self.docs / f"交付/{identifier}/封面.png").write_bytes(b"png")
+        self.assertEqual(self.store.delivery_issues(), [{"task_id": identifier, "folders": [f"交付/{identifier}"]}])
+        result = self.store.register_delivery(identifier)
+        self.assertEqual(result, {"task_id": identifier, "state": "draft", "folder": f"交付/{identifier}/", "changed": True})
+        metadata, text = self.card(identifier)
+        self.assertEqual((metadata["artifact_mode"], metadata["delivery"]), ("delivery", {"state": "draft", "folder": f"交付/{identifier}/"}))
+        self.assertEqual(text.count("## Quick Navigation"), 1)
+        self.assertIn(f"登记交付：交付/{identifier}/（草稿）。", text)
+        self.assertEqual(self.store.delivery_issues(), [])
+        self.assertFalse(self.store.register_delivery(identifier)["changed"])
+        self.assertEqual(self.card(identifier)[1], text)
+        self.store.snapshot()
+
+    def test_registering_refuses_scattered_files_and_non_delivery_tasks(self):
+        identifier = self.task()
+        for folder in (f"交付/{identifier}", f"交付/任务/{identifier}"):
+            (self.docs / folder).mkdir(parents=True)
+            (self.docs / folder / "a.md").write_text("x")
+        with self.assertRaises(WorkspaceError):
+            self.store.register_delivery(identifier)
+        self.assertNotIn("delivery", self.card(identifier)[0])
+        system = self.task("系统检查", artifact_mode="system")
+        (self.docs / f"交付/{system}").mkdir(parents=True)
+        (self.docs / f"交付/{system}/a.md").write_text("x")
+        with self.assertRaises(WorkspaceError):
+            self.store.register_delivery(system)
+        self.assertNotIn(system, [issue["task_id"] for issue in self.store.delivery_issues()])
+
+    def test_check_reports_unregistered_delivery_files(self):
+        from ember.cli import main
+        identifier = self.task()
+        self.assertEqual(main(["check", "--workspace", str(self.root)]), 0)
+        (self.docs / f"交付/{identifier}").mkdir(parents=True)
+        (self.docs / f"交付/{identifier}/成果.pdf").write_bytes(b"%PDF")
+        self.assertEqual(main(["check", "--workspace", str(self.root)]), 1)
+        self.assertEqual(main(["delivery", identifier, "--workspace", str(self.root)]), 0)
+        self.assertEqual(main(["check", "--workspace", str(self.root)]), 0)
+
 
 if __name__ == "__main__":
     unittest.main()
