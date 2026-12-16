@@ -67,7 +67,7 @@ class OnboardingTests(Fixture):
         self.assertEqual(state["files"], [])
         self.assertNotIn("task_id", start)
         self.assertNotIn("task_path", start)
-        for folder in ("任务资料", "交付/任务"):
+        for folder in ("任务资料", "交付"):
             self.assertEqual(list((self.workspace.docs / folder).iterdir()), [])
         self.assertFalse((self.workspace.docs / "archive").exists())
 

@@ -216,7 +216,7 @@ class HTTPTests(unittest.TestCase):
         self.assertEqual(saved["status"], "completed")
         self.assertEqual(saved["current"], "已保存结果")
         self.assertTrue((self.docs / "tasks/completed" / (identifier + ".md")).is_file())
-        self.assertEqual((self.docs / "交付/任务" / identifier / "产物.md").read_text(), "完整产物")
+        self.assertEqual((self.docs / "交付" / identifier / "产物.md").read_text(), "完整产物")
 
     def test_execution_metadata_is_persisted_through_existing_task_routes(self):
         task = self.data("/api/tasks", "POST", {"title": "执行器登记", "goal": "如实记录", "executor": "codex", "skills_used": ["ember"]})

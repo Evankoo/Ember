@@ -1,6 +1,6 @@
 ---
 name: ember-init
-version: 4.4.1
+version: 4.4.2
 description: 一问一答引导首次安装余烬：先用中英双语请用户选择工作区语言（选定后不能更改；选 English 时改读 locale/en/SKILL.md），再欢迎并说明固定的系统目录 ~/Ember 与文档库 ~/Ember文档，展示基础目录；把用户当前 AI 工具登记为默认执行器并装好日常 Skill，询问是否让工作台登录后自动启动，实际用它把本次对话创建为第一张任务卡；用户在工作台确认后，用建项目 Skill 建立简单练习项目，最终确认完成后移除本库的一次性初始化向导。不重置、迁移或升级已有工作区。
 triggers: [初始化余烬, 安装余烬, 安装余烬开源版, 建立新工作区, 首次使用余烬]
 tools: [read_file, terminal, browser]
@@ -90,7 +90,7 @@ bootstrap 完成后的空白业务模式是一个系统项目、零任务；示�
 <真实Python> <Skill目录>/scripts/bootstrap.py --language zh --mode empty|example --name <名称> --port 8783 --executor <实际调用工具>
 ```
 
-实际调用工具可为 opencode、codex、claude-code、workbuddy、qianwen-office（千问办公）、doubao-work（豆包工作）等；未知则 manual，不能填模型名。独立初始包含 `ember-init`、`ember`、`ember-project` 三个 Skill 文件夹，init 内含 `assets/ember-0.25.0-py3-none-any.whl`；没有 wheel 时从固定 v0.25.0 地址的 `ember-init-0.25.0.zip` 里取出。开发可传 `--source`。PyYAML 依赖仍须网络或缓存，不声称完全离线。
+实际调用工具可为 opencode、codex、claude-code、workbuddy、qianwen-office（千问办公）、doubao-work（豆包工作）等；未知则 manual，不能填模型名。独立初始包含 `ember-init`、`ember`、`ember-project` 三个 Skill 文件夹，init 内含 `assets/ember-0.25.1-py3-none-any.whl`；没有 wheel 时从固定 v0.25.1 地址的 `ember-init-0.25.1.zip` 里取出。开发可传 `--source`。PyYAML 依赖仍须网络或缓存，不声称完全离线。
 
 ### 4. 保存安装记录，保留空任务列表
 
@@ -108,7 +108,7 @@ bootstrap 完成后的空白业务模式是一个系统项目、零任务；示�
   tasks/active/       正在做的任务
   tasks/completed/    已完成的任务
   任务资料/            任务输入资料
-  交付/任务/           每项任务一个交付文件夹，草稿或正式看任务卡
+  交付/           每项任务一个交付文件夹，草稿或正式看任务卡
   Inbox/              临时收集的资料
   管理中心/            检视报告和工作台状态
 ```

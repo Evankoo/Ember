@@ -26,8 +26,10 @@ class Vocabulary:
     inputs: str
     draft: str
     formal: str
-    # One folder per task since 0.25.0; whether it is draft or final is delivery.state on the card.
+    # One folder per task, delivery/<task_id>/ since 0.25.1; whether it is draft or final is delivery.state on the card.
     delivery: str
+    # 0.25.0 kept that folder one level down; tasks registered there stay where they are.
+    delivery_v025: str
     projects: str
     project_card: str
     reports: str
@@ -52,7 +54,7 @@ class Vocabulary:
 
 
 ZH = Vocabulary(
-    language="zh", documents_suffix="文档", inputs="任务资料", draft="交付/草稿", formal="交付/正式交付", delivery="交付/任务",
+    language="zh", documents_suffix="文档", inputs="任务资料", draft="交付/草稿", formal="交付/正式交付", delivery="交付", delivery_v025="交付/任务",
     projects="项目", project_card="项目看板.md", reports="管理中心/整理记录",
     views="管理中心/运行状态/任务视图/workbench-views.json",
     inbox_ledger="管理中心/运行状态/Inbox标签/inbox-labels.json",
@@ -60,7 +62,7 @@ ZH = Vocabulary(
 )
 
 EN = Vocabulary(
-    language="en", documents_suffix="Docs", inputs="Inputs", draft="Deliverables/Drafts", formal="Deliverables/Final", delivery="Deliverables/Tasks",
+    language="en", documents_suffix="Docs", inputs="Inputs", draft="Deliverables/Drafts", formal="Deliverables/Final", delivery="Deliverables", delivery_v025="Deliverables/Tasks",
     projects="Projects", project_card="Project.md", reports="Admin/Reviews",
     views="Admin/Runtime/TaskViews/workbench-views.json",
     inbox_ledger="Admin/Runtime/InboxLabels/inbox-labels.json",

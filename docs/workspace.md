@@ -19,7 +19,7 @@
   tasks/active/        活跃、等待确认或阻碍中的任务卡
   tasks/completed/     已完成任务卡
   任务资料/<task_id>/   每项任务的输入快照
-  交付/任务/<task_id>/  每项任务一个交付文件夹，草稿或正式看任务卡（0.25.0 起）
+  交付/<task_id>/  每项任务一个交付文件夹，草稿或正式看任务卡（0.25.1 起；0.25.0 建的在 交付/任务/，原地保留）
   交付/草稿/ 交付/正式交付/  0.25.0 以前的任务，原地保留
   Inbox/               本地待分类来源
   管理中心/整理记录/     已保存的检视报告
@@ -36,7 +36,7 @@ Finder 生成的 `.DS_Store` 等隐藏文件不会被当成资料。旧版单目
 
 ## 语言
 
-工作区分中文和英文两种，在创建时选定，之后不能更改：`ember-init` 的第一个问题用中英双语请你选择，`ember init` 用 `--language zh|en` 指定（不带时在终端询问）。语言记在系统目录 `config/workspace.json` 的 `language`；没有这一项的工作区按中文处理，与 0.21.0 以前完全一致。英文工作区的文档库默认是 `~/EmberDocs`，文件夹为 `Inputs/`、`Deliverables/Tasks/`、`Projects/<id>/Project.md`、`Inbox/`、`Admin/`，任务卡标题为 Goal / Description / Current Result / Next Steps / Execution Log，规则文件、自带 Skill、提示词和工作台界面也都是英文；英文任务标题最长 60 个字符，项目分类最长 40 个字符。
+工作区分中文和英文两种，在创建时选定，之后不能更改：`ember-init` 的第一个问题用中英双语请你选择，`ember init` 用 `--language zh|en` 指定（不带时在终端询问）。语言记在系统目录 `config/workspace.json` 的 `language`；没有这一项的工作区按中文处理，与 0.21.0 以前完全一致。英文工作区的文档库默认是 `~/EmberDocs`，文件夹为 `Inputs/`、`Deliverables/`、`Projects/<id>/Project.md`、`Inbox/`、`Admin/`，任务卡标题为 Goal / Description / Current Result / Next Steps / Execution Log，规则文件、自带 Skill、提示词和工作台界面也都是英文；英文任务标题最长 60 个字符，项目分类最长 40 个字符。
 
 ## 项目与工作目录
 
@@ -50,7 +50,7 @@ Finder 生成的 `.DS_Store` 等隐藏文件不会被当成资料。旧版单目
 
 示例输入登记可以引用工作区内已有输入或正式交付，不复制来源。界面支持通过已有文件路径登记新引用，校验位置且不复制。输入登记使用 `storage`、`size`、`source_locator`、`source_environment`、`sha256`、`added_at` 等字段。
 
-正式交付需要用户确认。0.25.0 起每项任务只有一个交付文件夹 `交付/任务/<task_id>/`，确认后文件原地不动，任务卡记 `delivery.state: final` 并移到已完成，交付前发出的链接一直有效。0.25.0 以前建立的任务仍按原方式复制校验整个草稿目录到 `交付/正式交付/`，已有正式目录会阻止覆盖，原草稿保留用于追溯。已完成任务在此最小版中不可直接改写或重新打开。
+正式交付需要用户确认。0.25.0 起每项任务只有一个交付文件夹，0.25.1 起直接放在 `交付/<task_id>/`（0.25.0 建的留在 `交付/任务/<task_id>/`，照常可用），确认后文件原地不动，任务卡记 `delivery.state: final` 并移到已完成，交付前发出的链接一直有效。0.25.0 以前建立的任务仍按原方式复制校验整个草稿目录到 `交付/正式交付/`，已有正式目录会阻止覆盖，原草稿保留用于追溯。已完成任务在此最小版中不可直接改写或重新打开。
 
 无文件成果的 `none/system/archive/external` 任务在记录结果后可单独确认完成，不创建空交付文件。`delivery` 任务必须走正式交付。交付记录使用 `delivery.state: draft|final` 与 `delivery.folder`；只有真实文件出现后才建立交付目录和 Quick Navigation；任务线会预建非空说明与关联索引，是明确的例外。
 

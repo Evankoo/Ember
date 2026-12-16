@@ -18,7 +18,7 @@
 | 活跃任务 | 文档库 tasks/active/<task_id>.md |
 | 完成任务 | 文档库 tasks/completed/<task_id>.md |
 | 任务输入 | 文档库 任务资料/<task_id>/ |
-| 用户交付（草稿与正式） | 文档库 交付/任务/<task_id>/，阶段看任务卡 delivery.state |
+| 用户交付（草稿与正式） | 文档库 交付/<task_id>/，阶段看任务卡 delivery.state |
 | 旧任务的草稿与正式交付 | 文档库 交付/草稿/<task_id>/、交付/正式交付/<task_id>/（只读兼容） |
 | 待分类资料 | 文档库 Inbox/ |
 | 检视报告 | 文档库 管理中心/整理记录/ |

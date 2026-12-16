@@ -37,9 +37,9 @@ class StoreTests(unittest.TestCase):
         identifier = self.task(title)
         self.store.add_material(identifier, {"kind": "draft", "name": name, "content": content})
         path = self.docs / f"tasks/active/{identifier}.md"
-        path.write_text(path.read_text().replace(f"交付/任务/{identifier}", f"交付/草稿/{identifier}"))
+        path.write_text(path.read_text().replace(f"交付/{identifier}", f"交付/草稿/{identifier}"))
         (self.docs / "交付/草稿").mkdir(parents=True, exist_ok=True)
-        (self.docs / f"交付/任务/{identifier}").rename(self.docs / f"交付/草稿/{identifier}")
+        (self.docs / f"交付/{identifier}").rename(self.docs / f"交付/草稿/{identifier}")
         return identifier
 
     def rewrite_card(self, identifier, metadata=None, body=None):
@@ -202,6 +202,21 @@ class StoreTests(unittest.TestCase):
         self.assertEqual(task["inputs"], [snapshot["id"]])
         self.assertEqual(task["outputs"], [draft["id"]])
 
+    def test_a_task_from_0_25_0_keeps_its_folder_under_the_tasks_subfolder(self):
+        identifier = self.task()
+        self.store.add_material(identifier, {"kind": "draft", "name": "交付.md", "content": "交付"})
+        path = self.docs / f"tasks/active/{identifier}.md"
+        path.write_text(path.read_text().replace(f"交付/{identifier}", f"交付/任务/{identifier}"))
+        (self.docs / "交付/任务").mkdir()
+        (self.docs / f"交付/{identifier}").rename(self.docs / f"交付/任务/{identifier}")
+        files = [item for item in self.store.snapshot()["files"] if item["taskId"] == identifier]
+        self.assertEqual([item["id"] for item in files], [f"交付/任务/{identifier}/交付.md"])
+        self.assertFalse(any(item["taskId"] == "任务" for item in self.store.snapshot()["files"]))
+        result = self.store.promote_task(identifier, {"confirmation": True})
+        self.assertEqual(result["formal"], f"交付/任务/{identifier}")
+        self.assertTrue((self.docs / f"交付/任务/{identifier}/交付.md").is_file())
+        self.assertFalse((self.docs / f"交付/正式交付/{identifier}").exists())
+
     def test_promote_preserves_sources_and_checks_target_conflicts(self):
         identifier = self.task()
         incoming = self.store.add_material(identifier, {"kind": "input", "name": "输入.md", "content": "输入"})
@@ -210,7 +225,7 @@ class StoreTests(unittest.TestCase):
             self.store.promote_task(identifier, {})
         result = self.store.promote_task(identifier, {"confirmation": True})
         self.assertEqual(result["status"], "completed")
-        self.assertEqual(result["formal"], f"交付/任务/{identifier}")  # one folder: nothing moves or copies
+        self.assertEqual(result["formal"], f"交付/{identifier}")  # one folder: nothing moves or copies
         self.assertFalse((self.docs / f"交付/正式交付/{identifier}").exists())
         self.assertTrue((self.docs / incoming["id"]).is_file())
         self.assertTrue((self.docs / outgoing["id"]).is_file())
@@ -218,8 +233,8 @@ class StoreTests(unittest.TestCase):
         self.assertTrue((self.docs / f"tasks/completed/{identifier}.md").is_file())
         completed_metadata, completed_card = self.card(identifier, "completed")
         self.assertEqual(completed_metadata["delivery"]["state"], "final")
-        self.assertEqual(completed_metadata["delivery"]["folder"], f"交付/任务/{identifier}/")
-        self.assertIn(f"../../交付/任务/{identifier}/", completed_card)
+        self.assertEqual(completed_metadata["delivery"]["folder"], f"交付/{identifier}/")
+        self.assertIn(f"../../交付/{identifier}/", completed_card)
         self.assertIn("交付文件留在原文件夹", completed_card)
         self.assertNotIn("## 下一步", completed_card)
         with self.assertRaises(WorkspaceError):
@@ -331,7 +346,7 @@ class StoreTests(unittest.TestCase):
         self.assertNotIn("archives", state)
         self.assertFalse((self.docs / "archive").exists())
         self.assertIn("formal", {item["kind"] for item in state["files"]})
-        self.assertTrue((self.docs / f"交付/任务/{identifier}/交付.md").is_file())
+        self.assertTrue((self.docs / f"交付/{identifier}/交付.md").is_file())
 
     def test_new_task_lines_are_refused(self):
         first, second = self.task("第一项"), self.task("第二项")
@@ -627,9 +642,9 @@ class StoreTests(unittest.TestCase):
         self.assertNotIn("delivery", self.card(identifier)[0])
         self.store.add_material(identifier, {"kind": "draft", "name": "草稿.md", "content": "结果"})
         metadata, text = self.card(identifier)
-        self.assertEqual(metadata["delivery"], {"state": "draft", "folder": f"交付/任务/{identifier}/"})
+        self.assertEqual(metadata["delivery"], {"state": "draft", "folder": f"交付/{identifier}/"})
         self.assertEqual(text.count("## Quick Navigation"), 1)
-        self.assertIn(f"../../交付/任务/{identifier}/", text)
+        self.assertIn(f"../../交付/{identifier}/", text)
 
 
 if __name__ == "__main__":

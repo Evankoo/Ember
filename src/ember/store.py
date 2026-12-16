@@ -47,8 +47,9 @@ TASKS = "tasks"
 INPUTS = "任务资料"
 DRAFT = "交付/草稿"
 FORMAL = "交付/正式交付"
-# One folder per task since 0.25.0; draft or final is delivery.state on the card, and the folder never moves.
-TASK_DELIVERY = "交付/任务"
+# One folder per task, 交付/<task_id>/ since 0.25.1 (交付/任务/<task_id>/ in 0.25.0); draft or final is
+# delivery.state on the card, and the folder never moves.
+TASK_DELIVERY = "交付"
 PROJECTS = "项目"
 INBOX = "Inbox"
 REPORTS = "管理中心/整理记录"
@@ -626,7 +627,7 @@ class Workspace:
         state = "final" if completed else "draft"
         legacy = f"{self.v.formal if completed else self.v.draft}/{identifier}"
         folder = str(delivery.get("folder", "")).rstrip("/")
-        if delivery.get("state") != state or folder not in (f"{self.v.delivery}/{identifier}", legacy):
+        if delivery.get("state") != state or folder not in (*self._one_folders(identifier), legacy):
             raise WorkspaceError("delivery.state 与 folder 必须指向任务当前的草稿或正式交付。")
         directory = self._safe(folder, exists=True)
         if not directory.is_dir() or not any(path.is_file() and visible(path) for path in _tree(directory)):
@@ -634,6 +635,10 @@ class Workspace:
         navigation = _sections(body, self.v).get("Quick Navigation", "")
         if not navigation or folder not in navigation:
             raise WorkspaceError("已登记交付须有指向当前交付目录的 Quick Navigation。")
+
+    def _one_folders(self, task_id: str) -> tuple[str, str]:
+        """The one-folder delivery a task uses (0.25.1), and where 0.25.0 put it."""
+        return f"{self.v.delivery}/{task_id}", f"{self.v.delivery_v025}/{task_id}"
 
     def _delivery_folder(self, metadata: dict) -> str:
         """The task's delivery folder: the registered one, else the one folder a new task uses."""
@@ -773,7 +778,10 @@ class Workspace:
 
     def _files(self, cards: dict) -> list[dict]:
         result = []
-        for prefix, kind in ((self.v.inputs, "input"), (self.v.delivery, "task"), (self.v.draft, "draft"), (self.v.formal, "formal"), (INBOX, "inbox")):
+        # 交付/ holds the one-folder tasks next to the older 草稿/, 正式交付/ and 0.25.0 任务/ folders.
+        reserved = {Path(prefix).name for prefix in (self.v.draft, self.v.formal, self.v.delivery_v025)}
+        for prefix, kind in ((self.v.inputs, "input"), (self.v.delivery, "task"), (self.v.delivery_v025, "task"),
+                             (self.v.draft, "draft"), (self.v.formal, "formal"), (INBOX, "inbox")):
             root = self._safe(prefix)
             if not root.exists():
                 continue
@@ -781,6 +789,8 @@ class Workspace:
                 if not path.is_file() or not all(visible(part) for part in (path, *path.relative_to(root).parents) if part.name):
                     continue
                 parts = path.relative_to(root).parts
+                if prefix == self.v.delivery and parts[0] in reserved:
+                    continue
                 task_id = parts[0] if kind in ("input", "task", "draft", "formal") and len(parts) > 1 else ""
                 project = cards[task_id][1]["project"] if task_id in cards else ""
                 if kind == "task":  # one folder per task: the card says whether it is still a draft
@@ -1385,7 +1395,7 @@ class Workspace:
                 raise WorkspaceError("只有 delivery 任务使用推广完成；其他成果模式使用 complete。")
             folder = self._delivery_folder(metadata)
             # A task on one folder (0.25.0) is finished in place; an older draft is copied to the final folder.
-            in_place = folder == f"{self.v.delivery}/{task_id}"
+            in_place = folder in self._one_folders(task_id)
             source = self._safe(folder, exists=True)
             if not source.is_dir() or not any(item.is_file() and visible(item) for item in _tree(source)):
                 raise WorkspaceError("没有可推广的草稿交付文件。")
@@ -1432,7 +1442,7 @@ class Workspace:
                 raise WorkspaceError("delivery 任务必须推广正式交付后完成；没有产出文件、决定不做的用 undelivered:true 关闭。")
             if undelivered and (metadata["artifact_mode"] != "delivery" or metadata["task_kind"] != "task"):
                 raise WorkspaceError("undelivered 只用于普通 delivery 任务；其他成果模式直接 complete。")
-            for prefix in (self.v.delivery, self.v.draft, self.v.formal):
+            for prefix in (self.v.delivery, self.v.delivery_v025, self.v.draft, self.v.formal):
                 directory = self._safe(f"{prefix}/{task_id}")
                 if directory.exists() and any(item.is_file() for item in _tree(directory)):
                     raise WorkspaceError("已有交付文件的任务不能按未交付关闭，请晋级正式交付。" if undelivered else "存在交付文件时必须登记为 delivery 并使用推广完成。")
