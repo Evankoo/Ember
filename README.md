@@ -28,7 +28,7 @@ Ember turns each piece of work into a task record, so whoever picks it up next, 
 
 ## Languages
 
-Ember comes in Chinese and English. **The language is chosen once, when a workspace is created, and cannot be changed afterwards.** An English workspace is English throughout: folder names (`~/EmberDocs`, `Deliverables/Drafts`, `Inputs`, `Projects`, `Admin`…), task-card headings, execution logs, project descriptions, the rule files, the bundled Skills, the prompts given to AI and the workbench interface. There is one installation package for both languages.
+Ember comes in Chinese and English. **The language is chosen once, when a workspace is created, and cannot be changed afterwards.** An English workspace is English throughout: folder names (`~/EmberDocs`, `Deliverables/Tasks`, `Inputs`, `Projects`, `Admin`…), task-card headings, execution logs, project descriptions, the rule files, the bundled Skills, the prompts given to AI and the workbench interface. There is one installation package for both languages.
 
 ## Install
 

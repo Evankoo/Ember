@@ -32,6 +32,16 @@ class StoreTests(unittest.TestCase):
         metadata = yaml.safe_load(text.split("---", 2)[1])
         return metadata, text
 
+    def legacy_draft(self, name="交付.md", content="成果", title="整理样例"):
+        """A task from before 0.25.0, whose draft sits in 交付/草稿/ and is copied to 交付/正式交付/ on promotion."""
+        identifier = self.task(title)
+        self.store.add_material(identifier, {"kind": "draft", "name": name, "content": content})
+        path = self.docs / f"tasks/active/{identifier}.md"
+        path.write_text(path.read_text().replace(f"交付/任务/{identifier}", f"交付/草稿/{identifier}"))
+        (self.docs / "交付/草稿").mkdir(parents=True, exist_ok=True)
+        (self.docs / f"交付/任务/{identifier}").rename(self.docs / f"交付/草稿/{identifier}")
+        return identifier
+
     def rewrite_card(self, identifier, metadata=None, body=None):
         previous, text = self.card(identifier)
         header = metadata if metadata is not None else previous
@@ -200,30 +210,32 @@ class StoreTests(unittest.TestCase):
             self.store.promote_task(identifier, {})
         result = self.store.promote_task(identifier, {"confirmation": True})
         self.assertEqual(result["status"], "completed")
-        self.assertEqual(fingerprint(self.docs / f"交付/草稿/{identifier}"), fingerprint(self.docs / result["formal"]))
+        self.assertEqual(result["formal"], f"交付/任务/{identifier}")  # one folder: nothing moves or copies
+        self.assertFalse((self.docs / f"交付/正式交付/{identifier}").exists())
         self.assertTrue((self.docs / incoming["id"]).is_file())
         self.assertTrue((self.docs / outgoing["id"]).is_file())
         self.assertFalse((self.docs / f"tasks/active/{identifier}.md").exists())
         self.assertTrue((self.docs / f"tasks/completed/{identifier}.md").is_file())
         completed_metadata, completed_card = self.card(identifier, "completed")
         self.assertEqual(completed_metadata["delivery"]["state"], "final")
-        self.assertEqual(completed_metadata["delivery"]["folder"], f"交付/正式交付/{identifier}/")
-        self.assertIn(f"../../交付/正式交付/{identifier}/", completed_card)
+        self.assertEqual(completed_metadata["delivery"]["folder"], f"交付/任务/{identifier}/")
+        self.assertIn(f"../../交付/任务/{identifier}/", completed_card)
+        self.assertIn("交付文件留在原文件夹", completed_card)
         self.assertNotIn("## 下一步", completed_card)
         with self.assertRaises(WorkspaceError):
             self.store.update_task(identifier, {"current": "替换完成结果"})
         with self.assertRaises(WorkspaceError):
             self.store.add_material(identifier, {"kind": "draft", "name": "追加.md", "content": "新结果"})
-        conflict_id = self.task("冲突测试")
-        self.store.add_material(conflict_id, {"kind": "draft", "name": "交付.md", "content": "草稿"})
-        (self.docs / f"交付/正式交付/{conflict_id}").mkdir()
+        conflict_id = self.legacy_draft(content="草稿", title="冲突测试")
+        legacy = self.store.promote_task(self.legacy_draft(title="旧草稿"), {"confirmation": True})
+        self.assertTrue(legacy["formal"].startswith("交付/正式交付/"))
+        (self.docs / f"交付/正式交付/{conflict_id}").mkdir(parents=True)
         with self.assertRaises(WorkspaceError):
             self.store.promote_task(conflict_id, {"confirmation": True})
         self.assertTrue((self.docs / f"tasks/active/{conflict_id}.md").is_file())
 
     def test_promote_write_failure_rolls_back_copy(self):
-        identifier = self.task()
-        self.store.add_material(identifier, {"kind": "draft", "name": "交付.md", "content": "成果"})
+        identifier = self.legacy_draft()
         original = self.card(identifier)[1]
         atomic = self.store._atomic_text
 
@@ -295,8 +307,7 @@ class StoreTests(unittest.TestCase):
         self.assertTrue((self.docs / "Inbox/duplicate/说明.md").is_file())
 
     def test_copy_corruption_is_not_registered_as_success(self):
-        identifier = self.task()
-        self.store.add_material(identifier, {"kind": "draft", "name": "说明.md", "content": "原始资料"})
+        identifier = self.legacy_draft("说明.md", "原始资料")
         import shutil
         copytree = shutil.copytree
 
@@ -320,7 +331,7 @@ class StoreTests(unittest.TestCase):
         self.assertNotIn("archives", state)
         self.assertFalse((self.docs / "archive").exists())
         self.assertIn("formal", {item["kind"] for item in state["files"]})
-        self.assertTrue((self.docs / f"交付/正式交付/{identifier}/交付.md").is_file())
+        self.assertTrue((self.docs / f"交付/任务/{identifier}/交付.md").is_file())
 
     def test_new_task_lines_are_refused(self):
         first, second = self.task("第一项"), self.task("第二项")
@@ -616,9 +627,9 @@ class StoreTests(unittest.TestCase):
         self.assertNotIn("delivery", self.card(identifier)[0])
         self.store.add_material(identifier, {"kind": "draft", "name": "草稿.md", "content": "结果"})
         metadata, text = self.card(identifier)
-        self.assertEqual(metadata["delivery"], {"state": "draft", "folder": f"交付/草稿/{identifier}/"})
+        self.assertEqual(metadata["delivery"], {"state": "draft", "folder": f"交付/任务/{identifier}/"})
         self.assertEqual(text.count("## Quick Navigation"), 1)
-        self.assertIn(f"../../交付/草稿/{identifier}/", text)
+        self.assertIn(f"../../交付/任务/{identifier}/", text)
 
 
 if __name__ == "__main__":

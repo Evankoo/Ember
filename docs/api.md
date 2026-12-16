@@ -13,8 +13,8 @@ config/workspace.json         # {name, documents: 文档库绝对路径, languag
 tasks/active/<task_id>.md
 tasks/completed/<task_id>.md
 任务资料/<task_id>/
-交付/草稿/<task_id>/
-交付/正式交付/<task_id>/
+交付/任务/<task_id>/              # 0.25.0 起每项任务一个交付文件夹；草稿或正式看 delivery.state
+交付/草稿/<task_id>/  交付/正式交付/<task_id>/   # 0.25.0 以前的任务，原地保留
 Inbox/
 管理中心/整理记录/             # Markdown 报告，可有 title/mode/date/related_task_ids frontmatter
 管理中心/运行状态/任务视图/workbench-views.json   # {revision, important_task_ids: [], project_order: []}
@@ -43,7 +43,7 @@ add_material(task_id, payload)        # kind: input|draft，name/content/purpose
 stage_file(name, stream, length)      # 首页拖入文件存入系统目录 .ember/home-staging/<编号>/，单个 ≤256 MB；7 天未登记的暂存清理
 add_reference(task_id, payload)      # path/purpose；已有受控工作区文件，登记不复制
 complete_task(task_id, payload)      # confirmation:true；none/system/archive/external 可完成，delivery 禁止绕过推广；没有任何交付文件的普通 delivery 任务可加 undelivered:true 按未交付关闭（记 closed_undelivered: true）
-promote_task(task_id, payload)        # confirmation:true；草稿->正式交付并完成，拒绝目标冲突
+promote_task(task_id, payload)        # confirmation:true；标为正式交付并完成，交付/任务/ 不移动；旧草稿复制到正式交付，拒绝目标冲突
 set_important(task_id, payload)       # important:bool, revision:int；仅改呈现台账
 set_project_order(payload)            # order:[全部项目 ID 与 independent，各一次], revision:int；项目视图卡片顺序，仅改呈现台账
 set_long_term(task_id, payload)       # enabled:bool；写任务卡 long_term，不改状态

@@ -1,6 +1,6 @@
 ---
 name: ember-init
-version: 4.4.0
+version: 4.4.1
 description: Guides the first installation of Ember one question at a time, in English. The language has already been chosen (English, which cannot be changed later). Welcomes the user and explains the fixed system folder ~/Ember and document library ~/EmberDocs, shows the basic folders; registers the user's current AI tool as the default executor and installs the daily Skill, asks whether the workbench should start automatically at login, and actually uses it to turn this conversation into the first task card; after the user confirms in the workbench, creates a simple practice project with the project Skill, and after final confirmation removes this library's one-time init guide. Never resets, migrates or upgrades an existing workspace.
 triggers: [install Ember, set up Ember, install the open-source Ember, create a new workspace, first use of Ember]
 tools: [read_file, terminal, browser]
@@ -72,7 +72,7 @@ Use the real interpreter and paths, without guessing the executor or model:
 <real Python> <Skill folder>/scripts/bootstrap.py --language en --mode empty|example --name <name> --port 8783 --executor <actual calling tool>
 ```
 
-The actual calling tool can be opencode, codex, claude-code, workbuddy, qianwen-office, doubao-work and so on; when unknown use manual, never a model name. The standalone initial package contains the three Skill folders `ember-init`, `ember` and `ember-project`, and init contains `assets/ember-0.24.0-py3-none-any.whl`; without the wheel it is taken from `ember-init-0.24.0.zip` at the fixed v0.24.0 address. For development you can pass `--source`. The PyYAML dependency still needs the network or a cache; never claim it is fully offline.
+The actual calling tool can be opencode, codex, claude-code, workbuddy, qianwen-office, doubao-work and so on; when unknown use manual, never a model name. The standalone initial package contains the three Skill folders `ember-init`, `ember` and `ember-project`, and init contains `assets/ember-0.25.0-py3-none-any.whl`; without the wheel it is taken from `ember-init-0.25.0.zip` at the fixed v0.25.0 address. For development you can pass `--source`. The PyYAML dependency still needs the network or a cache; never claim it is fully offline.
 
 ### 4. Save the installation record and keep the task list empty
 
@@ -90,8 +90,7 @@ Check the workspace rules, task template, the five bundled Skills' text, version
   tasks/active/          tasks in progress
   tasks/completed/       completed tasks
   Inputs/                task input materials
-  Deliverables/Drafts/   drafts awaiting confirmation
-  Deliverables/Final/    confirmed final results
+  Deliverables/Tasks/    one deliverables folder per task; the card says draft or final
   Inbox/                 materials collected for now
   Admin/                 review reports and workbench state
 ```

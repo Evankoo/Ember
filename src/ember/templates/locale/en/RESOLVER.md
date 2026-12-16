@@ -18,8 +18,8 @@ The folder holding this file is Ember's **system folder** on this computer (defa
 | Active tasks | document library tasks/active/<task_id>.md |
 | Completed tasks | document library tasks/completed/<task_id>.md |
 | Task inputs | document library Inputs/<task_id>/ |
-| User drafts | document library Deliverables/Drafts/<task_id>/ |
-| Final deliverables | document library Deliverables/Final/<task_id>/ |
+| User deliverables (draft and final) | document library Deliverables/Tasks/<task_id>/, stage in the card's delivery.state |
+| Older tasks' drafts and finals | document library Deliverables/Drafts/<task_id>/, Deliverables/Final/<task_id>/ (read-only compatibility) |
 | Unsorted material | document library Inbox/ |
 | Review reports | document library Admin/Reviews/ |
 | Current-focus and Inbox label ledgers | document library Admin/Runtime/ |

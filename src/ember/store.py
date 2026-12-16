@@ -47,6 +47,8 @@ TASKS = "tasks"
 INPUTS = "任务资料"
 DRAFT = "交付/草稿"
 FORMAL = "交付/正式交付"
+# One folder per task since 0.25.0; draft or final is delivery.state on the card, and the folder never moves.
+TASK_DELIVERY = "交付/任务"
 PROJECTS = "项目"
 INBOX = "Inbox"
 REPORTS = "管理中心/整理记录"
@@ -56,7 +58,7 @@ INBOX_LEDGER = "管理中心/运行状态/Inbox标签/inbox-labels.json"
 STAGING = ".ember/home-staging"
 STAGING_LIMIT = 256 * 1024 * 1024
 STAGING_DAYS = 7
-DOCUMENT_DIRS = (f"{TASKS}/active", f"{TASKS}/completed", INPUTS, DRAFT, FORMAL, PROJECTS, INBOX, REPORTS)
+DOCUMENT_DIRS = (f"{TASKS}/active", f"{TASKS}/completed", INPUTS, TASK_DELIVERY, PROJECTS, INBOX, REPORTS)
 # Finder, Windows and SMB metadata; never shown or indexed as material.
 _JUNK = frozenset((".DS_Store", "Thumbs.db", "desktop.ini", "Icon\r"))
 
@@ -283,7 +285,7 @@ class Workspace:
             raise WorkspaceError("这个工作区的语言在创建时已经确定，不能更改。", 409)
         self.language = language or recorded
         self.v = lang.vocabulary(self.language)
-        self.document_dirs = (f"{TASKS}/active", f"{TASKS}/completed", self.v.inputs, self.v.draft, self.v.formal,
+        self.document_dirs = (f"{TASKS}/active", f"{TASKS}/completed", self.v.inputs, self.v.delivery,
                               self.v.projects, INBOX, self.v.reports)
         if documents is None:
             documents = self._recorded_documents() or default_documents(self.path, self.language)
@@ -622,8 +624,9 @@ class Workspace:
             raise WorkspaceError("只有 delivery 模式可以登记交付位置。")
         completed = metadata["status"] == "completed"
         state = "final" if completed else "draft"
-        folder = f"{self.v.formal if completed else self.v.draft}/{identifier}"
-        if delivery.get("state") != state or str(delivery.get("folder", "")).rstrip("/") != folder:
+        legacy = f"{self.v.formal if completed else self.v.draft}/{identifier}"
+        folder = str(delivery.get("folder", "")).rstrip("/")
+        if delivery.get("state") != state or folder not in (f"{self.v.delivery}/{identifier}", legacy):
             raise WorkspaceError("delivery.state 与 folder 必须指向任务当前的草稿或正式交付。")
         directory = self._safe(folder, exists=True)
         if not directory.is_dir() or not any(path.is_file() and visible(path) for path in _tree(directory)):
@@ -631,6 +634,12 @@ class Workspace:
         navigation = _sections(body, self.v).get("Quick Navigation", "")
         if not navigation or folder not in navigation:
             raise WorkspaceError("已登记交付须有指向当前交付目录的 Quick Navigation。")
+
+    def _delivery_folder(self, metadata: dict) -> str:
+        """The task's delivery folder: the registered one, else the one folder a new task uses."""
+        delivery = metadata.get("delivery")
+        folder = str(delivery.get("folder", "")).rstrip("/") if isinstance(delivery, dict) else ""
+        return folder or f"{self.v.delivery}/{metadata['task_id']}"
 
     def _verify_inputs(self, cards: dict) -> None:
         indexed = {item["id"]: item for item in self._files(cards)}
@@ -764,7 +773,7 @@ class Workspace:
 
     def _files(self, cards: dict) -> list[dict]:
         result = []
-        for prefix, kind in ((self.v.inputs, "input"), (self.v.draft, "draft"), (self.v.formal, "formal"), (INBOX, "inbox")):
+        for prefix, kind in ((self.v.inputs, "input"), (self.v.delivery, "task"), (self.v.draft, "draft"), (self.v.formal, "formal"), (INBOX, "inbox")):
             root = self._safe(prefix)
             if not root.exists():
                 continue
@@ -772,8 +781,12 @@ class Workspace:
                 if not path.is_file() or not all(visible(part) for part in (path, *path.relative_to(root).parents) if part.name):
                     continue
                 parts = path.relative_to(root).parts
-                task_id = parts[0] if kind in ("input", "draft", "formal") and len(parts) > 1 else ""
+                task_id = parts[0] if kind in ("input", "task", "draft", "formal") and len(parts) > 1 else ""
                 project = cards[task_id][1]["project"] if task_id in cards else ""
+                if kind == "task":  # one folder per task: the card says whether it is still a draft
+                    stage = "formal" if task_id in cards and cards[task_id][1]["status"] == "completed" else "draft"
+                    result.append(self._file_meta(path, stage, task_id, project, self._w({"draft": "草稿交付", "formal": "正式交付"}[stage])))
+                    continue
                 purpose = self._w({"input": "输入快照", "draft": "草稿交付", "formal": "正式交付", "inbox": "待分类来源"}[kind])
                 if kind == "input" and task_id in cards:
                     input_data = cards[task_id][1].get("inputs", {})
@@ -930,7 +943,7 @@ class Workspace:
             if folder == "input":
                 relative = f"{self.v.inputs}/{metadata['task_id']}"
             elif folder == "delivery":
-                relative = f"{self.v.formal if metadata['status'] == 'completed' else self.v.draft}/{metadata['task_id']}"
+                relative = self._delivery_folder(metadata)
             else:
                 raise WorkspaceError("folder 必须为 input 或 delivery。")
             path = self._safe(relative)
@@ -1097,14 +1110,14 @@ class Workspace:
             relative = f"{TASKS}/active/{identifier}.md"
             if kind == "task_group":
                 try:
-                    self._atomic_text(f"{self.v.draft}/{identifier}/{self.v.task_line_note}", f"# {title}\n\n{goal}\n", new=True)
-                    self._atomic_text(f"{self.v.draft}/{identifier}/{self.v.task_line_index}", "# " + self._w("关联任务") + "\n\n" + "\n".join(f"- {item}" for item in related) + "\n", new=True)
-                    metadata["delivery"] = {"state": "draft", "folder": f"{self.v.draft}/{identifier}/"}
+                    self._atomic_text(f"{self.v.delivery}/{identifier}/{self.v.task_line_note}", f"# {title}\n\n{goal}\n", new=True)
+                    self._atomic_text(f"{self.v.delivery}/{identifier}/{self.v.task_line_index}", "# " + self._w("关联任务") + "\n\n" + "\n".join(f"- {item}" for item in related) + "\n", new=True)
+                    metadata["delivery"] = {"state": "draft", "folder": f"{self.v.delivery}/{identifier}/"}
                     self._atomic_text(relative, self._render_task(metadata, sections), new=True)
                 except Exception:
                     if self._safe(relative).exists():
                         self._safe(relative).unlink()
-                    directory = self._safe(f"{self.v.draft}/{identifier}")
+                    directory = self._safe(f"{self.v.delivery}/{identifier}")
                     if directory.exists():
                         shutil.rmtree(directory)
                     raise
@@ -1272,7 +1285,7 @@ class Workspace:
             purpose = self._string(payload, "purpose", limit=5000, default=self._w("输入快照" if kind == "input" else "草稿交付"))
             source_locator = self._string(payload, "source_locator", required=True, limit=1000,
                                           default="workbench:home-drop" if staged else "workbench:text-entry")
-            relative = f"{self.v.inputs if kind == 'input' else self.v.draft}/{task_id}/{name}"
+            relative = f"{self.v.inputs}/{task_id}/{name}" if kind == "input" else f"{self._delivery_folder(metadata)}/{name}"
             if staged:
                 self._copy_new(relative, staged)
             else:
@@ -1291,7 +1304,7 @@ class Workspace:
                                                                "required": False, "added_at": stamp})
                 else:
                     metadata["artifact_mode"] = "delivery"
-                    metadata["delivery"] = {"state": "draft", "folder": f"{self.v.draft}/{task_id}/"}
+                    metadata["delivery"] = {"state": "draft", "folder": f"{self._delivery_folder(metadata)}/"}
                 metadata["updated_at"] = stamp
                 parts = _sections(body, self.v)
                 parts["执行日志"] = f"- [{stamp}] " + self._w("添加输入快照：{name}。" if kind == "input" else "添加草稿交付：{name}。", name=name) + "\n" + parts["执行日志"]
@@ -1370,31 +1383,37 @@ class Workspace:
             self._require_long_term_close(metadata, payload)
             if metadata["artifact_mode"] != "delivery":
                 raise WorkspaceError("只有 delivery 任务使用推广完成；其他成果模式使用 complete。")
-            source = self._safe(f"{self.v.draft}/{task_id}", exists=True)
-            if not source.is_dir() or not any(item.is_file() for item in _tree(source)):
+            folder = self._delivery_folder(metadata)
+            # A task on one folder (0.25.0) is finished in place; an older draft is copied to the final folder.
+            in_place = folder == f"{self.v.delivery}/{task_id}"
+            source = self._safe(folder, exists=True)
+            if not source.is_dir() or not any(item.is_file() and visible(item) for item in _tree(source)):
                 raise WorkspaceError("没有可推广的草稿交付文件。")
-            target = self._safe(f"{self.v.formal}/{task_id}")
+            target = source if in_place else self._safe(f"{self.v.formal}/{task_id}")
             completed_relative = f"{TASKS}/completed/{task_id}.md"
             if self._safe(completed_relative).exists():
                 raise WorkspaceError("已存在同 ID 的完成任务卡。", 409)
-            checksum = self._copy_verified(source, target)
+            checksum = fingerprint(source) if in_place else self._copy_verified(source, target)
             try:
                 stamp = _now()
                 metadata["status"] = "completed"
                 metadata["artifact_mode"] = "delivery"
                 metadata["updated_at"] = stamp
-                metadata["delivery"] = {"state": "final", "folder": f"{self.v.formal}/{task_id}/", "promoted_at": stamp, "fingerprint": checksum}
+                metadata["delivery"] = {"state": "final", "folder": f"{self._rel(target)}/", "promoted_at": stamp, "fingerprint": checksum}
                 parts = _sections(body, self.v)
                 parts.pop("下一步", None)
                 if parts["当前结果"] in ("", "尚未执行。", self._w("尚未执行。")):
-                    parts["当前结果"] = self._w("用户已核对并明确确认正式交付；文件已复制校验到正式目录。")
-                parts["执行日志"] = f"- [{stamp}] " + self._w("用户明确确认完成；草稿已复制校验为正式交付，保留草稿和输入。") + "\n" + parts["执行日志"]
+                    parts["当前结果"] = self._w("用户已核对并明确确认正式交付；文件留在原文件夹。" if in_place
+                                                else "用户已核对并明确确认正式交付；文件已复制校验到正式目录。")
+                parts["执行日志"] = f"- [{stamp}] " + self._w("用户明确确认完成；交付文件留在原文件夹，标为正式交付。" if in_place
+                                                              else "用户明确确认完成；草稿已复制校验为正式交付，保留草稿和输入。") + "\n" + parts["执行日志"]
                 self._atomic_text(completed_relative, self._render_task(metadata, parts), new=True)
                 path.unlink()
             except Exception:
                 if self._safe(completed_relative).exists():
                     self._safe(completed_relative).unlink()
-                shutil.rmtree(target)
+                if not in_place:
+                    shutil.rmtree(target)
                 raise
             return {"id": task_id, "status": "completed", "formal": self._rel(target), "fingerprint": checksum}
 
@@ -1413,7 +1432,7 @@ class Workspace:
                 raise WorkspaceError("delivery 任务必须推广正式交付后完成；没有产出文件、决定不做的用 undelivered:true 关闭。")
             if undelivered and (metadata["artifact_mode"] != "delivery" or metadata["task_kind"] != "task"):
                 raise WorkspaceError("undelivered 只用于普通 delivery 任务；其他成果模式直接 complete。")
-            for prefix in (self.v.draft, self.v.formal):
+            for prefix in (self.v.delivery, self.v.draft, self.v.formal):
                 directory = self._safe(f"{prefix}/{task_id}")
                 if directory.exists() and any(item.is_file() for item in _tree(directory)):
                     raise WorkspaceError("已有交付文件的任务不能按未交付关闭，请晋级正式交付。" if undelivered else "存在交付文件时必须登记为 delivery 并使用推广完成。")

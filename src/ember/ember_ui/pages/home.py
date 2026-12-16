@@ -95,42 +95,78 @@ def command_shell(page: dict) -> str:
     </section>'''
 
 
+def task_overview_row(row: dict, *, hidden: bool = False) -> str:
+    """Render one row of the cross-project task browser."""
+    hidden_attr = ' class="hidden"' if hidden else ""
+    tag = task_tag(row)
+    description, project = _esc(row["description"]), _esc(row["project_label"])
+    stale = ' data-overview-stale="1"' if row.get("stale") else ""
+    stale += ' data-overview-long-term="1"' if row.get("long_term") else ""
+    return (
+        f'<tr{hidden_attr} data-overview-search="{_esc(row["search"])}" data-overview-project="{_esc(row["project_slug"])}" data-overview-type="{_esc(row["work_type"])}" data-overview-status="{_esc(row["status"])}"{stale} data-href="{_esc(row["href"])}" tabindex="0"><td class="name"><a class="task-name" href="{_esc(row["href"])}">{html.escape(row["title"])}{tag}</a></td>'
+        f'<td class="desc" title="{description}">{description}</td><td class="overview-project" title="{project}">{project}</td>'
+        f'<td class="overview-status"><span class="badge {_esc(row["status"])}">{html.escape(row["status_label"])}</span></td>'
+        f'<td class="overview-type">{html.escape(row["type_label"])}</td><td class="overview-updated">{html.escape(row["updated"])}</td></tr>'
+    )
+
+
 def task_overview(overview: dict) -> str:
     """The read-only, cross-project task browser; unfinished tasks first, in the page's own scroll."""
     rows = overview.get("rows", [])
-    markup = []
-    for index, row in enumerate(rows):
-        hidden = ' class="hidden"' if index >= OVERVIEW_BATCH else ""
-        tag = task_tag(row)
-        description, project = _esc(row["description"]), _esc(row["project_label"])
-        stale = ' data-overview-stale="1"' if row.get("stale") else ""
-        stale += ' data-overview-long-term="1"' if row.get("long_term") else ""
-        markup.append(
-            f'<tr{hidden} data-overview-search="{_esc(row["search"])}" data-overview-project="{_esc(row["project_slug"])}" data-overview-type="{_esc(row["work_type"])}" data-overview-status="{_esc(row["status"])}"{stale} data-href="{_esc(row["href"])}" tabindex="0"><td class="name"><a class="task-name" href="{_esc(row["href"])}">{html.escape(row["title"])}{tag}</a></td>'
-            f'<td class="desc" title="{description}">{description}</td><td class="overview-project" title="{project}">{project}</td>'
-            f'<td class="overview-status"><span class="badge {_esc(row["status"])}">{html.escape(row["status_label"])}</span></td>'
-            f'<td class="overview-type">{html.escape(row["type_label"])}</td><td class="overview-updated">{html.escape(row["updated"])}</td></tr>'
+    remote_url = str(overview.get("remote_url") or "")
+    initial_status = str(overview.get("initial_status") or "open")
+    initial_query = str(overview.get("initial_query") or "")
+    initial_project = str(overview.get("initial_project") or "")
+    initial_type = str(overview.get("initial_type") or "")
+    effective_status = "all" if initial_query and initial_status == "open" else initial_status
+    if remote_url:
+        markup = [task_overview_row(row) for row in rows]
+        total = int(overview.get("total", len(rows)))
+        all_total = int(overview.get("all_total", total))
+        shown = len(rows)
+        has_more = bool(overview.get("has_more")) if "has_more" in overview else shown < total
+        remote_attrs = (
+            f' data-overview-api="{_esc(remote_url)}" data-overview-total="{total}" data-overview-all-total="{all_total}"'
+            f' data-overview-query="{_esc(initial_query)}" data-overview-project-initial="{_esc(initial_project)}"'
+            f' data-overview-type-initial="{_esc(initial_type)}" data-overview-status-initial="{_esc(initial_status)}"'
         )
-    projects = "".join(f'<option value="{_esc(slug)}">{html.escape(label)}</option>' for slug, label in overview.get("projects", ()))
-    types = "".join(f'<option value="{_esc(key)}">{html.escape(label)}</option>' for key, label in overview.get("types", ()))
+    else:
+        markup = [task_overview_row(row, hidden=index >= OVERVIEW_BATCH) for index, row in enumerate(rows)]
+        total = len(rows)
+        all_total = total
+        shown = min(OVERVIEW_BATCH, total)
+        has_more = total > OVERVIEW_BATCH
+        remote_attrs = ""
+    projects = "".join(
+        f'<option value="{_esc(slug)}"{" selected" if slug == initial_project else ""}>{html.escape(label)}</option>'
+        for slug, label in overview.get("projects", ())
+    )
+    types = "".join(
+        f'<option value="{_esc(key)}"{" selected" if key == initial_type else ""}>{html.escape(label)}</option>'
+        for key, label in overview.get("types", ())
+    )
     choices = list(STATUS_CHOICES)
     if overview.get("stale_days"):
         choices.insert(-1, ("stale", "久未更新"))
     stale_title = f' title="进行中超过 {overview.get("stale_days")} 天未更新"'
     chips = "".join(
-        f'<button class="chip{" active" if key == "open" else ""}" type="button" data-overview-status-choice="{key}" aria-pressed="{str(key == "open").lower()}"'
+        f'<button class="chip{" active" if key == effective_status else ""}" type="button" data-overview-status-choice="{key}" aria-pressed="{str(key == effective_status).lower()}"'
         f'{stale_title if key == "stale" else ""}>{label}</button>'
         for key, label in choices
     )
-    total = len(rows)
-    return f'''<section class="home-all-tasks" id="homeAllTasks" aria-labelledby="taskOverviewTitle">
-    <div class="task-overview-sticky"><div class="section-head"><div class="task-overview-heading"><h2 id="taskOverviewTitle">任务</h2></div><span class="meta" id="taskOverviewCount" role="status" aria-live="polite">显示 {min(OVERVIEW_BATCH, total)} / {total} 条</span></div>
-    <div class="task-overview-filters"><div class="search-wrap"><span class="search-icon" aria-hidden="true">{SEARCH_ICON}</span><input id="taskOverviewSearch" type="search" placeholder="搜索任务…" aria-label="搜索任务总览"></div><select id="taskOverviewProject" aria-label="按项目筛选任务总览"><option value="">全部项目</option>{projects}</select><select id="taskOverviewType" aria-label="按类型筛选任务总览"><option value="">全部类型</option>{types}</select></div>
-    <div class="task-overview-status-bar"><div class="chips" id="taskOverviewStatus" role="group" aria-label="按状态筛选任务总览">{chips}</div><button id="taskOverviewClear" class="button ghost clear-filters dimmed" type="button">清除筛选</button></div>
+    has_filters = bool(initial_query or initial_project or initial_type or initial_status != "open")
+    clear_dimmed = "" if has_filters else " dimmed"
+    empty_hidden = " hidden" if (total > 0 or not remote_url) else ""
+    table_hidden = " hidden" if (remote_url and total == 0) else ""
+    value_attr = f' value="{_esc(initial_query)}"' if initial_query else ""
+    return f'''<section class="home-all-tasks" id="homeAllTasks" aria-labelledby="taskOverviewTitle"{remote_attrs}>
+    <div class="task-overview-sticky"><div class="section-head"><div class="task-overview-heading"><h2 id="taskOverviewTitle">任务</h2></div><span class="meta" id="taskOverviewCount" role="status" aria-live="polite">显示 {shown} / {total} 条</span></div>
+    <div class="task-overview-filters"><div class="search-wrap"><span class="search-icon" aria-hidden="true">{SEARCH_ICON}</span><input id="taskOverviewSearch" type="search"{value_attr} placeholder="搜索任务…" aria-label="搜索任务总览"></div><select id="taskOverviewProject" aria-label="按项目筛选任务总览"><option value="">全部项目</option>{projects}</select><select id="taskOverviewType" aria-label="按类型筛选任务总览"><option value="">全部类型</option>{types}</select></div>
+    <div class="task-overview-status-bar"><div class="chips" id="taskOverviewStatus" role="group" aria-label="按状态筛选任务总览">{chips}</div><button id="taskOverviewClear" class="button ghost clear-filters{clear_dimmed}" type="button">清除筛选</button></div>
     </div>
-    <div class="task-overview-scroll" id="taskOverviewScroll"><table class="task-table project-overview-table"><colgroup><col class="overview-name-col"><col class="overview-desc-col"><col class="overview-project-col"><col class="overview-status-col"><col class="overview-type-col"><col class="overview-updated-col"></colgroup><thead><tr><th>任务名称</th><th>当前进展</th><th>项目</th><th>状态</th><th class="overview-type">类型</th><th>更新时间</th></tr></thead><tbody id="taskOverviewRows">{"".join(markup)}</tbody></table>
-    <div id="taskOverviewEmpty" class="task-overview-empty" hidden><p>{"没有符合条件的任务" if rows else "还没有任务记录"}</p><button class="button ghost" type="button" data-overview-reset{" hidden" if not rows else ""}>清除筛选</button></div>
-    <div id="taskOverviewSentinel" class="task-overview-more"{" hidden" if total <= OVERVIEW_BATCH else ""}><button class="button ghost" id="taskOverviewLoadMore" type="button">显示更多任务</button></div></div></section>'''
+    <div class="task-overview-scroll" id="taskOverviewScroll"><table class="task-table project-overview-table"{table_hidden}><colgroup><col class="overview-name-col"><col class="overview-desc-col"><col class="overview-project-col"><col class="overview-status-col"><col class="overview-type-col"><col class="overview-updated-col"></colgroup><thead><tr><th>任务名称</th><th>当前进展</th><th>项目</th><th>状态</th><th class="overview-type">类型</th><th>更新时间</th></tr></thead><tbody id="taskOverviewRows">{"".join(markup)}</tbody></table>
+    <div id="taskOverviewEmpty" class="task-overview-empty"{empty_hidden}><p>{"没有符合条件的任务" if all_total else "还没有任务记录"}</p><button class="button ghost" type="button" data-overview-reset{" hidden" if not all_total else ""}>清除筛选</button></div>
+    <div id="taskOverviewSentinel" class="task-overview-more"{" hidden" if not has_more else ""}><button class="button ghost" id="taskOverviewLoadMore" type="button">显示更多任务</button></div></div></section>'''
 
 
 def render(page: dict) -> str:

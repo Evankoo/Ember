@@ -21,7 +21,7 @@ import tempfile
 import urllib.request
 import zipfile
 
-VERSION = "0.24.0"
+VERSION = "0.25.0"
 WHEEL = f"ember-{VERSION}-py3-none-any.whl"
 # The release's one file; the wheel sits in it under ember-init/assets/.
 PACKAGE = f"ember-init-{VERSION}.zip"
@@ -153,11 +153,11 @@ w.add_material(t["id"], {"kind": "input", "name": "输入.md", "content": "验�
 w.add_material(t["id"], {"kind": "draft", "name": "成果.md", "content": "验证交付"})
 w.promote_task(t["id"], {"confirmation": True})
 r = w.create_task({"title": "验证无文件完成", "project": "independent", "goal": "无需文件", "artifact_mode": "none"})
-w.add_reference(r["id"], {"path": f"{w.v.formal}/{t['id']}/成果.md", "purpose": "验证引用不复制"})
+w.add_reference(r["id"], {"path": f"{w.v.delivery}/{t['id']}/成果.md", "purpose": "验证引用不复制"})
 w.complete_task(r["id"], {"confirmation": True})
 state = w.snapshot()
 assert len(state["tasks"]) == 2 and all(t["status"] == "completed" for t in state["tasks"])
-assert (w.docs / w.v.formal / t["id"] / "成果.md").read_text(encoding="utf-8") == "验证交付"
+assert (w.docs / w.v.delivery / t["id"] / "成果.md").read_text(encoding="utf-8") == "验证交付"
 verify_workspace_contract(w)
 server = LocalServer(w, 0)
 thread = threading.Thread(target=server.serve_forever, daemon=True)

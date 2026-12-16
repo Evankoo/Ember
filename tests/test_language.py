@@ -52,7 +52,7 @@ class LanguageTests(unittest.TestCase):
         workspace.initialize()
         self.assertEqual((workspace.language, workspace.docs.name), ("zh", "Ember文档"))
         self.assertNotIn("language", json.loads((workspace.path / "config/workspace.json").read_text()))
-        for folder in ("任务资料", "交付/草稿", "交付/正式交付", "项目", "管理中心/整理记录"):
+        for folder in ("任务资料", "交付/任务", "项目", "管理中心/整理记录"):
             self.assertTrue((workspace.docs / folder).is_dir(), folder)
         task = workspace.create_task({"title": "写方案", "project": "independent", "goal": "形成方案"})
         card = (workspace.docs / "tasks/active" / f"{task['id']}.md").read_text()
@@ -63,7 +63,7 @@ class LanguageTests(unittest.TestCase):
         workspace = self.english()
         self.assertEqual(workspace.docs.name, "EmberDocs")
         self.assertEqual(json.loads((workspace.path / "config/workspace.json").read_text())["language"], "en")
-        for folder in ("Inputs", "Deliverables/Drafts", "Deliverables/Final", "Projects", "Admin/Reviews", "Inbox"):
+        for folder in ("Inputs", "Deliverables/Tasks", "Projects", "Admin/Reviews", "Inbox"):
             self.assertTrue((workspace.docs / folder).is_dir(), folder)
         workspace.create_project({"id": "site", "name": "Website", "kind": "project", "description": "A new website."})
         task = workspace.create_task({"title": "Write the homepage copy for the new website", "project": "site",
@@ -72,7 +72,7 @@ class LanguageTests(unittest.TestCase):
         workspace.add_material(task["id"], {"kind": "draft", "name": "draft.md", "content": "draft"})
         workspace.update_task(task["id"], {"current": "Draft written."})
         workspace.promote_task(task["id"], {"confirmation": True})
-        self.assertTrue((workspace.docs / "Deliverables/Final" / task["id"] / "draft.md").is_file())
+        self.assertTrue((workspace.docs / "Deliverables/Tasks" / task["id"] / "draft.md").is_file())
         card = (workspace.docs / "tasks/completed" / f"{task['id']}.md").read_text()
         for heading in ("## Goal", "## Description", "## Current Result", "## Execution Log", "[Open task folder]"):
             self.assertIn(heading, card)
@@ -291,7 +291,7 @@ class LanguageChoiceTests(unittest.TestCase):
             with patch.object(sys, "stdout", io.StringIO()) as output:
                 self.assertEqual(cli.main(["init", str(Path(temp) / "Ember"), "--language", "en"]), 0)
             self.assertIn("Document library created:", output.getvalue())
-            self.assertTrue((Path(temp) / "EmberDocs/Deliverables/Drafts").is_dir())
+            self.assertTrue((Path(temp) / "EmberDocs/Deliverables/Tasks").is_dir())
 
     def test_the_terminal_question_is_bilingual(self):
         answers = iter(["", "3", "English"])

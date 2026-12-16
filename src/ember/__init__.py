@@ -1,3 +1,3 @@
 """Ember's small, local, task-card-driven workbench."""
 
-__version__ = "0.24.0"
+__version__ = "0.25.0"
