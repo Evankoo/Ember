@@ -317,7 +317,8 @@ class SettingsBrowserTests(unittest.TestCase):
                                                          "prompt": {"text": "合并 AGENTS.md"}}}})
         self.page.route("**/api/update/install", install)
         self.page.route("**/api/health", lambda route: route.fulfill(json={"ok": True, "data": {"version": "99.0.0"}}))
-        with patch("ember.updates.fetch_latest", return_value=newer) as fetch:
+        # Wherever the tests run, the program counts as installed in the system folder.
+        with patch("ember.updates.fetch_latest", return_value=newer) as fetch, patch("ember.updates.program_outside", return_value=None):
             self.page.goto(self.base + "/#library")
             expect(self.page.locator("#update-button")).to_have_text(current)
             self.assertEqual(fetch.call_count, 1)

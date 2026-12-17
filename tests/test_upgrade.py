@@ -47,8 +47,9 @@ class UpgradeTests(unittest.TestCase):
 
     def test_an_unedited_older_copy_is_backed_up_and_replaced(self):
         old_rules, old_skill = "# 旧版规则\n", "---\nname: ember\nversion: 0.0.1\n---\n# 旧版\n"
-        (self.workspace.path / "AGENTS.md").write_text(old_rules, encoding="utf-8")
-        (self.workspace.path / ".agents/skills/ember/SKILL.md").write_text(old_skill, encoding="utf-8")
+        # Bytes, not text: Windows would turn \n into \r\n and the copy would no longer be the released one.
+        (self.workspace.path / "AGENTS.md").write_bytes(old_rules.encode())
+        (self.workspace.path / ".agents/skills/ember/SKILL.md").write_bytes(old_skill.encode())
         manifest = self.workspace._json("skills/manifest.json")
         next(item for item in manifest["skills"] if item["name"] == "ember")["version"] = "0.0.1"
         self.workspace._write_json("skills/manifest.json", manifest)
@@ -102,7 +103,7 @@ class UpgradeTests(unittest.TestCase):
         english.initialize()
         result = upgrade.upgrade(english)
         self.assertEqual((result["updated"], result["kept"]), ([], []))
-        self.assertTrue(str(upgrade.official_source(".agents/skills/ember/SKILL.md", "en")).endswith("locale/en/SKILL.md"))
+        self.assertTrue(upgrade.official_source(".agents/skills/ember/SKILL.md", "en").as_posix().endswith("locale/en/SKILL.md"))
 
     def test_every_shipped_copy_is_recorded_as_released(self):
         # Run tools/upgrade_fingerprints.py after changing a rule file or bundled Skill, before releasing.
@@ -134,7 +135,8 @@ class UpgradeCommandTests(unittest.TestCase):
         self.assertEqual((code, json.loads(out)["version"]), (0, __version__))
 
     def test_running_from_source_skips_the_program_and_still_updates_the_rules(self):
-        code, out, _ = self.ember()
+        with patch("ember.updates.PACKAGE", Path(self.temp.name) / "checkout/src/ember"):
+            code, out, _ = self.ember()
         self.assertEqual(code, 0)
         self.assertIn("从源码运行", out)
         self.assertIn("规则与自带 Skill 已是这一版", out)
