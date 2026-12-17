@@ -167,21 +167,33 @@ class UpdateTests(unittest.TestCase):
         with self.assertRaisesRegex(WorkspaceError, "没有程序包"):
             fetch_wheel("99.0.0", get)
 
-    def test_install_puts_the_verified_wheel_into_this_environment_and_reports_changed_rules(self):
+    def test_install_puts_the_verified_wheel_into_this_environment_and_lets_the_new_program_update_the_rules(self):
         before = self.files()
         get, _ = self.sources(self.package(self.wheel(agents=b"# new rules\n")))
         commands = []
+        copies = {"updated": ["AGENTS.md"], "added": [], "kept": [{"path": "SOUL.md", "official": "/x/SOUL.md"}],
+                  "skills_added": [], "unchanged": 3, "backup": "/b", "prompt": {"text": "合并"}}
         def run(command, **kwargs):
             commands.append(command)
             if "pip" in command:
                 self.assertTrue(Path(command[-1]).is_file())
-            return subprocess.CompletedProcess(command, 0, "", "")
+            return subprocess.CompletedProcess(command, 0, json.dumps(copies) if "upgrade" in command else "", "")
         with self.installed_package():
             result = install_update(self.workspace, {"version": "99.0.0", "confirmation": True}, release("v99.0.0"), get, run)
         self.assertEqual(commands[0][:5], [sys.executable, "-m", "pip", "install", "--upgrade"])
         self.assertEqual(commands[1], [sys.executable, "-m", "ember", "install-skill"])
-        self.assertEqual((result["installed"], result["source"], result["system_copies_changed"]), ("99.0.0", "GitHub", ["AGENTS.md"]))
-        self.assertEqual(self.files(), before)
+        self.assertEqual(commands[2], [sys.executable, "-m", "ember", "upgrade", "--rules-only", "--json", "--workspace", str(self.workspace.path)])
+        self.assertEqual((result["installed"], result["source"], result["system_copies"]), ("99.0.0", "GitHub", copies))
+        self.assertEqual(self.files(), before)  # Here the rule update ran in a stand-in; test_upgrade covers it.
+
+    def test_a_failed_rule_update_is_reported_without_undoing_the_program_update(self):
+        get, _ = self.sources(self.package(self.wheel()))
+        def run(command, **kwargs):
+            failed = "upgrade" in command
+            return subprocess.CompletedProcess(command, int(failed), "", "余烬：备份目录已存在" if failed else "")
+        with self.installed_package():
+            result = install_update(self.workspace, {"version": "99.0.0", "confirmation": True}, release("v99.0.0"), get, run)
+        self.assertEqual((result["installed"], result["system_copies"], result["system_copies_error"]), ("99.0.0", None, "余烬：备份目录已存在"))
 
     def test_failed_pip_retries_the_pypi_mirror_then_reports(self):
         get, _ = self.sources(self.package(self.wheel()))
@@ -228,7 +240,7 @@ class UpdateTests(unittest.TestCase):
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
         self.addCleanup(server.server_close)
-        installed = {"previous": __version__, "installed": "99.0.0", "source": "GitHub", "skills_refreshed": True, "system_copies_changed": []}
+        installed = {"previous": __version__, "installed": "99.0.0", "source": "GitHub", "skills_refreshed": True, "system_copies": None}
         with patch("ember.updates.install_update", return_value=installed) as install:
             conn = HTTPConnection("127.0.0.1", server.server_port, timeout=5)
             conn.request("POST", "/api/update/install", json.dumps({"version": "99.0.0", "confirmation": True}),

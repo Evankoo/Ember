@@ -319,7 +319,10 @@ const app = (() => {
       actions.innerHTML = `<button class="button primary" type="button" data-action="copy-update">复制更新提示词</button><button class="button ghost" type="button" data-action="close-dialog">关闭</button>`;
       return;
     }
-    const kept = installed.system_copies_changed.length ? `新版也修改了 ${installed.system_copies_changed.join("、")}；你系统目录里的副本没有自动覆盖，需要时让 AI 对比后合并。` : "";
+    const copies = installed.system_copies, keptFiles = copies ? copies.kept.map(item => item.path) : [];
+    const kept = !copies ? "规则与自带 Skill 没能自动更新，请在终端运行 ember upgrade --rules-only 重试。"
+      : keptFiles.length ? `你改过的 ${keptFiles.join("、")} 保留未动；需要时复制合并提示词，交给 AI 对比后合并。` : "";
+    if (copies?.prompt) updateState.result = { ...updateState.result, prompt: copies.prompt };
     updateFeedback(`已安装 ${installed.installed}，正在重启工作台…`);
     if (!(await waitForVersion(installed.installed))) {
       updateFeedback(`已安装 ${installed.installed}，但工作台没有自动重新启动。请重新启动工作台后刷新页面。${kept}`, true);
@@ -328,7 +331,7 @@ const app = (() => {
     try { localStorage.removeItem(updateKey); } catch {}
     if (!kept) { location.reload(); return; }
     updateFeedback(`已更新到 ${installed.installed}。${kept}`);
-    actions.innerHTML = `<button class="button primary" type="button" data-action="reload-page">刷新页面</button>`;
+    actions.innerHTML = `<button class="button primary" type="button" data-action="reload-page">刷新页面</button>${copies?.prompt ? `<button class="button ghost" type="button" data-action="copy-update">复制合并提示词</button>` : ""}`;
   }
 
   function updateFeedback(message, error = false) {

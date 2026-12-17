@@ -36,7 +36,7 @@ AI 用得越多，上下文越分散：
 
 ### 让 AI 帮你安装（推荐）
 
-需要 macOS、Windows 11 或 Linux，以及 Python 3.10 或更新版本（不少 Mac 自带的只有 3.9）。电脑上没有合适的 Python 时，AI 会先告诉你，等你同意后再安装。
+需要 macOS、Windows 11 或 Linux。不用自己装 Python：电脑上没有 Python 3.10 或更新版本时（不少 Mac 自带的只有 3.9），AI 问你一句，你同意后它在 `~/Ember/app/python` 装一份独立的 Python 3.12。系统 Python 和 PATH 都不会改，删掉 `~/Ember` 时它也一起删掉。
 
 把这句话发给能读写本机文件的 AI 工具，比如 Codex、Claude Code、OpenCode：
 
@@ -59,6 +59,36 @@ AI 会从[最新发行版](https://github.com/Evankoo/Ember/releases/latest)下�
 6. 最后问你是否确认完成并移除一次性安装向导。确认后保留任务、项目和资料，日常 / 建项目两个 Skill 继续使用，只移除这份文档库内的初始化 Skill。
 
 余烬就是两个文件夹：系统目录 `~/Ember` 放规则、Skill、配置和程序（程序在 `~/Ember/app/`），文档库 `~/Ember文档` 放项目、任务、资料与成果，都是普通文件夹。此外只有几处本机登记：`~/.config/ember/` 记下这两个文件夹的位置和设置页选定的软件，装进各 AI 工具的日常 Skill 副本，以及开了自动启动时的登录启动项；它们不存放任务或资料，删掉不会丢失内容，重新安装即可补回。命令中的 `--workspace` 指向系统目录。安装不需要 VS Code；编辑器“打开文件夹”也不会自动建立余烬文档库。三个 Skill 已随包提供，无需另找初始化 Skill。“开始引导”由安装中的 AI 读取并执行 Skill、在当前对话主动提问；程序本身不会调用 AI 或自己发起聊天。
+
+### 先用一行命令准备好（可选）
+
+不想让 AI 处理下载，也可以先在终端运行一行命令。它会找到或装好 Python，从 GitHub（打不开时从国内下载源）下载最新安装包、核对 SHA256 后解压，最后告诉你下一句该发给 AI 什么。
+
+macOS / Linux：
+
+```bash
+curl -fsSL https://github.com/Evankoo/Ember/releases/latest/download/install.sh | sh
+```
+
+Windows（PowerShell）：
+
+```powershell
+powershell -ExecutionPolicy Bypass -c "iex ([Text.Encoding]::UTF8.GetString((iwr -UseBasicParsing https://github.com/Evankoo/Ember/releases/latest/download/install.ps1).RawContentStream.ToArray()).TrimStart([char]0xFEFF))"
+```
+
+### 升级
+
+```bash
+ember upgrade
+```
+
+有新版本时会先问你，确认后更新程序，再处理系统目录里的规则文件和自带 Skill：
+
+- 你没改过的文件，先备份到 `~/Ember/.ember/upgrade-backups/`，再换成新版；
+- 你改过的文件保留不动，同时给你一段合并提示词，交给 AI 逐个比较后再合并；
+- 缺少的新版自带 Skill 会补装上，AI 工具里的日常 Skill 也一起更新。
+
+工作台“检查更新”里的“更新”按钮做的是同一件事。只更新规则和 Skill、不检查新版程序时，用 `ember upgrade --rules-only`。任务、资料和交付不会被读写。
 
 ### 手动安装
 

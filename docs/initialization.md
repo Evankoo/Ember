@@ -62,7 +62,7 @@ AI 读取 `ember-project`，先查重并展示名称、用途、范围和独立�
 
 网站提示要求 AI 直接读取并执行发行包内的 `ember-init`。用户不用安装完再输入“激活”；Skill 文件本身不会发起聊天，提问由当前 AI 执行。
 
-初始 ZIP 有 `ember-init/`、`ember/`、`ember-project/` 三个同级目录，init 内附同版本 wheel。wheel 包含程序、五个自带 Skill、系统规则、页面、虚构示例及字体许可证。程序依赖 Python ≥3.10、macOS / Windows / Linux；PyYAML 仍需网络或缓存，不声称完全离线。
+初始 ZIP 有 `ember-init/`、`ember/`、`ember-project/` 三个同级目录，init 内附同版本 wheel 和 `scripts/install.sh`、`scripts/install.ps1`。没有 Python 3.10+ 时，经用户同意，用 `install.sh --python` / `install.ps1 -Python` 在 `~/Ember/app/python` 装一份独立的 Python 3.12（uv 取自 PyPI 或清华镜像，Python 取自 GitHub 或 npmmirror，均核对 SHA256），最后一行输出该 Python 的路径；bootstrap 允许系统目录里只有这个 `app/python`。不带参数时脚本还会下载并校验最新安装包、解压到下载文件夹，再提示把哪句话发给 AI。wheel 包含程序、五个自带 Skill、系统规则、页面、虚构示例及字体许可证。程序依赖 Python ≥3.10、macOS / Windows / Linux；PyYAML 仍需网络或缓存，不声称完全离线。
 
 ```text
 ~/Ember/                          系统目录（与完整版的运行目录对应）

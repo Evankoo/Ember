@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ember"
-version = "0.25.2"
+version = "0.26.0"
 description = "Every conversation rekindles from the last one's embers: local Markdown task cards that people and AI work from together."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -26,7 +26,7 @@ where = ["src"]
 namespaces = false
 
 [tool.setuptools.package-data]
-ember = ["web/**/*", "web/*", "ember_ui/static/*", "ember_ui/README.md", "examples/**/*", "templates/**/*", "templates/*", "skills/**/*"]
+ember = ["upgrade-fingerprints.json", "web/**/*", "web/*", "ember_ui/static/*", "ember_ui/README.md", "examples/**/*", "templates/**/*", "templates/*", "skills/**/*"]
 
 [tool.setuptools.exclude-package-data]
 ember = ["**/__pycache__/*", "**/*.pyc"]

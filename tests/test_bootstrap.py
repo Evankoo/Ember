@@ -97,6 +97,20 @@ class BootstrapTests(unittest.TestCase):
         self.assertEqual(sentinel.read_text(), "keep")
         self.assertFalse((self.root / "data/app").exists())
 
+    def test_a_python_put_in_place_by_the_install_script_is_the_only_thing_allowed(self):
+        (self.root / "data/app/python/cpython-3.12").mkdir(parents=True)
+        with socket.socket() as probe:
+            probe.bind(("127.0.0.1", 0))
+            port = probe.getsockname()[1]
+        app, workspace, _, _ = helper.validate(self.args(port=port))
+        self.assertEqual(app, (self.root / "data/app").resolve())
+        for extra in (self.root / "data/app/other.txt", self.root / "data/notes.txt"):
+            extra.write_text("keep")
+            with self.assertRaises(ValueError):
+                helper.validate(self.args(port=port))
+            self.assertEqual(extra.read_text(), "keep")
+            extra.unlink()
+
     def test_program_folder_cannot_be_moved_out_of_the_system_folder(self):
         with patch.object(sys, "stderr", io.StringIO()), self.assertRaises(SystemExit):
             helper.main(["--mode", "empty", "--language", "zh", "--app-dir", str(self.root / "Ember-app")])

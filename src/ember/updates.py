@@ -34,9 +34,6 @@ RELEASES = f"https://github.com/{REPOSITORY}/releases"
 MIRROR = "https://ai.evan-manual.com/ember/download"
 PYPI_MIRROR = "https://pypi.tuna.tsinghua.edu.cn/simple"
 PACKAGE = Path(__file__).resolve().parent
-# Package files that `ember init` copies into the system directory, where the user may have edited them.
-SYSTEM_COPIES = ("ember/templates/", "ember/skills/ember/", "ember/skills/ember-project/",
-                "ember/skills/ember-review/", "ember/skills/ember-skill-authoring/")
 
 
 def parse_version(value: str) -> tuple[int, ...]:
@@ -115,7 +112,7 @@ def update_prompt(workspace, latest: str) -> dict:
         ])),
         w(f"只从上面两个官方地址下载，先试 GitHub，打不开再用国内下载源；下载后用同一来源给出的 SHA256 核对，不一致就停止；解压后取其中的 `{wheel}` 作为程序包。动手前先把系统目录和文档库各复制一份带日期的备份，告诉用户备份位置。"
         "停止正在运行的工作台服务后，用上面的程序 Python 执行 `-m pip install --upgrade <程序包>`；再运行 `-m ember install-skill`（不带参数）更新已登记的 AI 工具日常 Skill。"
-        "系统目录里的规则文件与自带 Skill（`ember`、`ember-project`、`ember-review`、`ember-skill-authoring`）不自动覆盖：先与新版逐项比较，用户改过的部分说明差异并取得确认后再合并；系统目录缺少新版新增的自带 Skill 时，运行 `-m ember add-skills` 补装，它只新增、不覆盖。"
+        "再用程序 Python 运行 `-m ember upgrade --rules-only`：它把系统目录里没改过的规则文件与自带 Skill（`ember`、`ember-project`、`ember-review`、`ember-skill-authoring`）备份后换成新版，并补装缺少的自带 Skill；对它列出的用户改过的文件，逐个比较新版官方文本，说明差异并取得用户确认后再合并，不确认的保持原样。"
         "初始化 Skill `ember-init` 只用于首次安装，确认完成后会从系统目录移除：已移除的不恢复，也不装进 AI 工具的 Skill 目录。"
         "若 `ember check` 提示旧版单目录工作区，先说明 `ember migrate-layout` 的作用并取得确认再迁移。不删除任务、资料或交付，不修改模型、账号或权限配置。")
         + (w(f"这次同时把程序移进系统目录：新版程序包不装进 {outside}，而是用 Python 3.10+ 在 `{workspace.path / 'app' / '.venv'}` 新建环境后装入；"
@@ -169,39 +166,6 @@ def fetch_wheel(latest: str, get=download) -> tuple[bytes, str]:
     raise WorkspaceError(f"没能下载新版安装包（{'；'.join(failures)}）。可以稍后再试。", 503)
 
 
-def _as_installed(files: dict[str, bytes], language: str) -> dict[str, bytes]:
-    """The copies a workspace of `language` receives: translations under locale/<language>/ replace their originals."""
-    result, translated = {}, {}
-    for name, data in files.items():
-        prefix, marker, rest = name.partition("/locale/")
-        if not marker:
-            result[name] = data
-        elif rest.startswith(language + "/"):
-            translated[prefix + "/" + rest[len(language) + 1:]] = data
-    return {**result, **translated}
-
-
-def changed_system_copies(wheel: Path, language: str = "zh") -> list[str]:
-    """Rule files and Skills in the system directory whose packaged originals this release changes."""
-    with zipfile.ZipFile(wheel) as archive:
-        new = {name: archive.read(name) for name in archive.namelist() if name.startswith(SYSTEM_COPIES) and not name.endswith("/")}
-    old = {}
-    for prefix in SYSTEM_COPIES:
-        for path in (PACKAGE.parent / prefix).rglob("*"):
-            name = path.relative_to(PACKAGE.parent).as_posix()
-            if path.is_file() and "__pycache__" not in name:
-                old[name] = path.read_bytes()
-    new, old = _as_installed(new, language), _as_installed(old, language)
-    changed = {name for name in new.keys() | old.keys() if new.get(name) != old.get(name)}
-    labels = []
-    for name in sorted(changed):
-        label = (f"{name.split('/')[2]} Skill" if name.startswith("ember/skills/")
-                 else name.removeprefix("ember/templates/").split("/")[0] if name.count("/") == 2 else "任务卡模板")
-        if label not in labels:
-            labels.append(label)
-    return labels
-
-
 def install_update(workspace, payload: dict, fetch=None, get=download, run=subprocess.run) -> dict:
     """Install the release the user confirmed into this program's own environment."""
     if payload.get("confirmation") is not True:
@@ -217,7 +181,6 @@ def install_update(workspace, payload: dict, fetch=None, get=download, run=subpr
     with tempfile.TemporaryDirectory(prefix="ember-update-") as folder:
         wheel = Path(folder) / f"ember-{latest['latest']}-py3-none-any.whl"
         wheel.write_bytes(data)
-        changed = changed_system_copies(wheel, workspace.language)
         command = [sys.executable, "-m", "pip", "install", "--upgrade", "--disable-pip-version-check", str(wheel)]
         result = run(command, capture_output=True, text=True, encoding="utf-8", errors="replace")
         if result.returncode:
@@ -227,8 +190,18 @@ def install_update(workspace, payload: dict, fetch=None, get=download, run=subpr
             raise WorkspaceError(f"安装新版程序包失败，当前版本 {__version__} 没有改变（{detail[0][:300]}）。", 500)
     # Copies of the daily Skill installed in AI tools are refreshed by the new program; edited copies stay.
     skills = run([sys.executable, "-m", "ember", "install-skill"], capture_output=True, text=True, encoding="utf-8", errors="replace")
-    return {"previous": __version__, "installed": latest["latest"], "source": source,
-            "skills_refreshed": skills.returncode == 0, "system_copies_changed": changed}
+    # The new program updates the unedited rule files and bundled Skills in the system directory; edited ones stay.
+    rules = run([sys.executable, "-m", "ember", "upgrade", "--rules-only", "--json", "--workspace", str(workspace.path)],
+                capture_output=True, text=True, encoding="utf-8", errors="replace")
+    result = {"previous": __version__, "installed": latest["latest"], "source": source,
+              "skills_refreshed": skills.returncode == 0, "system_copies": None}
+    try:
+        result["system_copies"] = json.loads(rules.stdout) if rules.returncode == 0 else None
+    except ValueError:
+        pass
+    if result["system_copies"] is None:
+        result["system_copies_error"] = ((rules.stderr or rules.stdout).strip().splitlines() or [""])[-1][:300]
+    return result
 
 
 def under_service() -> bool:

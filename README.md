@@ -34,7 +34,7 @@ Ember comes in Chinese and English. **The language is chosen once, when a worksp
 
 ### Let AI install it (recommended)
 
-You need macOS, Windows 11 or Linux, and Python 3.10 or newer (many Macs ship only 3.9). If there is no suitable Python, the AI tells you first and installs one only after you agree.
+You need macOS, Windows 11 or Linux. You do not need to install Python yourself: if the computer has no Python 3.10 or newer (many Macs ship only 3.9), the AI asks once and, with your agreement, puts a separate Python 3.12 into `~/Ember/app/python`. The system Python and PATH are not changed, and deleting `~/Ember` removes it too.
 
 Send this to an AI tool that can read and write files on your computer, such as Codex, Claude Code or OpenCode:
 
@@ -53,6 +53,36 @@ The AI downloads `ember-init-*.zip` from the [latest release](https://github.com
 4. it uses the daily Skill to turn this conversation into your first task card, “Ember first use”, and asks you to check it in the workbench; it continues only after you say OK;
 5. it walks you through creating a simple practice project with the project Skill;
 6. finally it asks whether to confirm completion and remove the one-time installation guide. Your tasks, projects and materials stay, and the daily and project Skills remain.
+
+### Get ready with one command (optional)
+
+If you would rather not have the AI handle the download, run one command in a terminal first. It finds or installs Python, downloads the latest installation package from GitHub (or the download mirror when GitHub is unreachable), checks its SHA256, unpacks it and tells you what to say to your AI next.
+
+macOS / Linux:
+
+```bash
+curl -fsSL https://github.com/Evankoo/Ember/releases/latest/download/install.sh | sh
+```
+
+Windows (PowerShell):
+
+```powershell
+powershell -ExecutionPolicy Bypass -c "iex ([Text.Encoding]::UTF8.GetString((iwr -UseBasicParsing https://github.com/Evankoo/Ember/releases/latest/download/install.ps1).RawContentStream.ToArray()).TrimStart([char]0xFEFF))"
+```
+
+### Upgrading
+
+```bash
+ember upgrade
+```
+
+When a new version exists it asks first, updates the program, and then handles the rule files and bundled Skills in the system folder:
+
+- files you have not changed are backed up to `~/Ember/.ember/upgrade-backups/` and replaced with the new version;
+- files you changed stay as they are, and you get a merge prompt to give an AI, which compares them one by one before merging;
+- bundled Skills new in this version are added, and the daily Skill in your AI tools is updated too.
+
+The Update button under “Check for updates” in the workbench does the same. `ember upgrade --rules-only` updates only the rules and Skills without checking for a new program. Tasks, materials and deliverables are never read or written.
 
 ### Manual install
 

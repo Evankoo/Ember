@@ -70,6 +70,11 @@ def main(argv=None):
     category.add_argument("name", nargs="?", default="")
     category.add_argument("--clear", action="store_true")
     category.add_argument("--workspace", type=Path, help="默认使用本机登记的工作区")
+    upgrade = commands.add_parser("upgrade", help="更新程序，并自动更新系统目录里没改过的规则与自带 Skill；改过的保留并给出合并提示词")
+    upgrade.add_argument("--workspace", type=Path, help="默认使用本机登记的工作区")
+    upgrade.add_argument("--yes", action="store_true", help="有新版程序时不再询问，直接更新")
+    upgrade.add_argument("--rules-only", action="store_true", help="不检查新版程序，只更新规则与自带 Skill")
+    upgrade.add_argument("--json", action="store_true", help=argparse.SUPPRESS)  # For the workbench's 更新 button.
     commands.add_parser("skill-path", help="显示可安装或读取的初始化 Skill 目录")
     migrate = commands.add_parser("migrate-layout", help="把旧版单目录工作区复制为系统目录与文档库两处；原目录保留不动")
     migrate.add_argument("old", type=Path, help="旧版单目录工作区")
@@ -104,6 +109,9 @@ def main(argv=None):
             else:
                 print(json.dumps(getattr(background, args.action)(), ensure_ascii=False, indent=2))
             return 0
+        if args.command == "upgrade":
+            from .upgrade import run_cli
+            return run_cli(resolve_workspace(args.workspace), yes=args.yes, rules_only=args.rules_only, as_json=args.json)
         if args.command == "add-skills":
             from .bootstrap import add_bundled_skills
             print(json.dumps(add_bundled_skills(resolve_workspace(args.workspace)), ensure_ascii=False, indent=2))

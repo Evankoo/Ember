@@ -21,7 +21,7 @@ import tempfile
 import urllib.request
 import zipfile
 
-VERSION = "0.25.2"
+VERSION = "0.26.0"
 WHEEL = f"ember-{VERSION}-py3-none-any.whl"
 # The release's one file; the wheel sits in it under ember-init/assets/.
 PACKAGE = f"ember-init-{VERSION}.zip"
@@ -73,12 +73,13 @@ def child_env():
     return {**os.environ, "PYTHONUTF8": "1"}
 
 
-def new_directory(value):
+def new_directory(value, allowed=None):
+    """An empty or missing folder; `allowed` names the one entry a folder may already hold."""
     original = Path(value).expanduser().absolute()
     if original.is_symlink():
         raise ValueError(say("目录不能是符号链接：{0}", original))
     result = original.resolve()
-    if result.exists() and (not result.is_dir() or any(result.iterdir())):
+    if result.exists() and (not result.is_dir() or any(item.name != allowed for item in result.iterdir())):
         raise ValueError(say("目录必须为空或不存在：{0}", result))
     return result
 
@@ -112,10 +113,11 @@ def validate(args):
         raise ValueError(say("需要 Python 3.10 或更新版本"))
     if platform.system() not in {"Darwin", "Linux", "Windows"}:
         raise ValueError(say("此版本支持 macOS、Linux 和 Windows"))
-    workspace = new_directory(args.workspace or Path.home() / "Ember")
+    # install.sh / install.ps1 may already have put a separate Python into app/python; nothing else may be there.
+    workspace = new_directory(args.workspace or Path.home() / "Ember", allowed="app")
     documents = new_directory(args.documents or workspace.parent / (workspace.name + DOCUMENTS_SUFFIX[LANGUAGE]))
     # The program always lives in the system folder's app/: Ember is these two folders and nothing else.
-    app = new_directory(workspace / "app")
+    app = new_directory(workspace / "app", allowed="python")
     if contains(workspace, documents) or contains(documents, workspace):
         raise ValueError(say("系统目录和文档库必须独立，不能互相包含"))
     if not args.name.strip() or len(args.name.strip()) > 80:

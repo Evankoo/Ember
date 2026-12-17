@@ -311,7 +311,10 @@ class SettingsBrowserTests(unittest.TestCase):
         def install(route):
             installs.append(route.request.post_data_json)
             route.fulfill(json={"ok": True, "data": {"previous": "0", "installed": "99.0.0", "source": "GitHub",
-                                                     "skills_refreshed": True, "system_copies_changed": ["AGENTS.md"]}})
+                                                     "skills_refreshed": True, "system_copies": {
+                                                         "updated": ["SOUL.md"], "added": [], "skills_added": [], "unchanged": 9, "backup": "/b",
+                                                         "kept": [{"path": "AGENTS.md", "official": "/x/AGENTS.md"}],
+                                                         "prompt": {"text": "合并 AGENTS.md"}}}})
         self.page.route("**/api/update/install", install)
         self.page.route("**/api/health", lambda route: route.fulfill(json={"ok": True, "data": {"version": "99.0.0"}}))
         with patch("ember.updates.fetch_latest", return_value=newer) as fetch:
@@ -329,6 +332,7 @@ class SettingsBrowserTests(unittest.TestCase):
             expect(self.page.locator("#update-feedback")).to_contain_text("AGENTS.md")
             self.assertEqual(installs, [{"version": "99.0.0", "confirmation": True}])
             expect(self.page.get_by_role("button", name="刷新页面")).to_be_visible()
+            expect(self.page.get_by_role("button", name="复制合并提示词")).to_be_visible()
         self.page.unroute("**/api/health")
         self.page.locator("#dialog-close").click()
         with patch("ember.updates.fetch_latest", side_effect=OSError("offline")):

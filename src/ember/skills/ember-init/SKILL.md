@@ -1,6 +1,6 @@
 ---
 name: ember-init
-version: 4.4.3
+version: 4.5.0
 description: 一问一答引导首次安装余烬：先用中英双语请用户选择工作区语言（选定后不能更改；选 English 时改读 locale/en/SKILL.md），再欢迎并说明固定的系统目录 ~/Ember 与文档库 ~/Ember文档，展示基础目录；把用户当前 AI 工具登记为默认执行器并装好日常 Skill，询问是否让工作台登录后自动启动，实际用它把本次对话创建为第一张任务卡；用户在工作台确认后，用建项目 Skill 建立简单练习项目，最终确认完成后移除本库的一次性初始化向导。不重置、迁移或升级已有工作区。
 triggers: [初始化余烬, 安装余烬, 安装余烬开源版, 建立新工作区, 首次使用余烬]
 tools: [read_file, terminal, browser]
@@ -72,11 +72,11 @@ bootstrap 完成后的空白业务模式是一个系统项目、零任务；示�
 
 不要询问或建议其他位置，不同时追问业务项目、分类或软件配置。只有用户主动要求换位置时，才用 `--workspace` / `--documents` 指定，并在安装计划里写明。只有用户自己提到 VS Code 时说明：VS Code 的“打开文件夹”只是编辑器当前打开的位置；它不是余烬的系统目录或文档库，也不会替余烬创建它们。安装不依赖 VS Code。
 
-在准备安装期间自行检查 macOS / Windows / Linux 与真实 Python 3.10+ 解释器，不能假定系统 `python3` 合格（不少 Mac 自带的 `python3` 只有 3.9）；可依次查看 `python3.13`、`python3.12`、`python3.11`、`python3.10`、Homebrew 与 `uv` 已装的版本，Windows 上用 `py -3 --version`，并忽略微软商店的 `python` 占位程序。文中 `~` 在 Windows 上指用户目录（`%USERPROFILE%`），程序 Python 位于 `~/Ember/app/.venv/Scripts/python.exe`，其他系统位于 `~/Ember/app/.venv/bin/python`。都没有时先停下，用一句话告诉用户缺少 Python 3.10+，并给出可选的安装方式（python.org 官方安装包、已有 Homebrew 时 `brew install python@3.12`、Windows 可用 `winget install Python.Python.3.12`、Linux 用系统包管理器）；安装 Python 会改动这台电脑，必须等用户明确同意并选定方式后才执行，不擅自安装或改动系统 Python。检查本机是否已有安装或默认文档库，不读取其中业务内容。发现已有工作区先说明现状，本 Skill 不覆盖旧库。沿用名称和模式，未指定时使用余烬 / 空白业务模式 / 8783，不为这些默认项再发一轮问卷。非空、符号链接、包含关系或端口冲突时停止，不删除现场。
+在准备安装期间自行检查 macOS / Windows / Linux 与真实 Python 3.10+ 解释器，不能假定系统 `python3` 合格（不少 Mac 自带的 `python3` 只有 3.9）；可依次查看 `python3.13`、`python3.12`、`python3.11`、`python3.10`、Homebrew 与 `uv` 已装的版本，Windows 上用 `py -3 --version`，并忽略微软商店的 `python` 占位程序。文中 `~` 在 Windows 上指用户目录（`%USERPROFILE%`），程序 Python 位于 `~/Ember/app/.venv/Scripts/python.exe`，其他系统位于 `~/Ember/app/.venv/bin/python`。用户已经用安装脚本准备好、并在消息里给出 Python 路径时，核对它是 3.10+ 后直接使用。都没有时只问一句：“这台电脑没有 Python 3.10 或更新版本。我可以在 `<用户目录>/Ember/app/python` 装一份独立的 Python 3.12：不改系统 Python、不改 PATH，删掉 Ember 文件夹就一起删掉。可以吗？”用户同意后运行同目录的安装脚本只准备 Python：macOS / Linux 用 `sh <Skill目录>/scripts/install.sh --python`，Windows 用 `powershell -ExecutionPolicy Bypass -File <Skill目录>\scripts\install.ps1 -Python`；它最后一行输出的就是可用的 Python，用它执行后面的 bootstrap。脚本失败时如实转述原因，再给出 python.org 官方安装包等手动方式，不改动系统 Python。检查本机是否已有安装或默认文档库，不读取其中业务内容。发现已有工作区先说明现状，本 Skill 不覆盖旧库。沿用名称和模式，未指定时使用余烬 / 空白业务模式 / 8783，不为这些默认项再发一轮问卷。系统目录里只允许已有安装脚本放的 `app/python`；其他非空、符号链接、包含关系或端口冲突时停止，不删除现场。
 
 ### 2. 确认本次创建范围
 
-核对 `~/Ember` 与 `~/Ember文档` 都不存在或为空。已存在且非空时停止，说明这台电脑已经装过余烬，本 Skill 不覆盖旧库；旧版单目录工作区按“已有工作区”说明使用 `ember migrate-layout` 另行迁移。用固定路径展示简短安装计划，只补问缺少的确认：
+核对 `~/Ember` 与 `~/Ember文档` 都不存在或为空（安装脚本放的 `~/Ember/app/python` 除外）。已存在且非空时停止，说明这台电脑已经装过余烬，本 Skill 不覆盖旧库；旧版单目录工作区按“已有工作区”说明使用 `ember migrate-layout` 另行迁移。用固定路径展示简短安装计划，只补问缺少的确认：
 
 > 我会把余烬装到 `<用户目录>/Ember`（程序在其中的 `app/`），把文档库建在 `<用户目录>/Ember文档`。我会装上自带的五个 Skill，建立基础文件夹，先保存安装记录；等软件配置好后，再带你把这次对话做成第一张任务卡。默认不加入虚构业务。按这个计划开始可以吗？
 
@@ -90,7 +90,7 @@ bootstrap 完成后的空白业务模式是一个系统项目、零任务；示�
 <真实Python> <Skill目录>/scripts/bootstrap.py --language zh --mode empty|example --name <名称> --port 8783 --executor <实际调用工具>
 ```
 
-实际调用工具可为 opencode、codex、claude-code、workbuddy、qianwen-office（千问办公）、doubao-work（豆包工作）等；未知则 manual，不能填模型名。独立初始包含 `ember-init`、`ember`、`ember-project` 三个 Skill 文件夹，init 内含 `assets/ember-0.25.2-py3-none-any.whl`；没有 wheel 时从固定 v0.25.2 地址的 `ember-init-0.25.2.zip` 里取出。开发可传 `--source`。PyYAML 依赖仍须网络或缓存，不声称完全离线。
+实际调用工具可为 opencode、codex、claude-code、workbuddy、qianwen-office（千问办公）、doubao-work（豆包工作）等；未知则 manual，不能填模型名。独立初始包含 `ember-init`、`ember`、`ember-project` 三个 Skill 文件夹，init 内含 `assets/ember-0.26.0-py3-none-any.whl`；没有 wheel 时从固定 v0.26.0 地址的 `ember-init-0.26.0.zip` 里取出。开发可传 `--source`。PyYAML 依赖仍须网络或缓存，不声称完全离线。
 
 ### 4. 保存安装记录，保留空任务列表
 

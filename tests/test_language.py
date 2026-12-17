@@ -158,24 +158,6 @@ class LanguageTests(unittest.TestCase):
 
 
 class UpdateTests(unittest.TestCase):
-    def test_new_translations_are_not_reported_as_changes_to_a_chinese_workspace(self):
-        import zipfile
-        from ember import updates
-        package = updates.PACKAGE.parent
-        with tempfile.TemporaryDirectory() as temp:
-            wheel = Path(temp) / "ember.whl"
-            with zipfile.ZipFile(wheel, "w") as archive:
-                for prefix in updates.SYSTEM_COPIES:
-                    for path in (package / prefix).rglob("*"):
-                        if path.is_file() and "__pycache__" not in path.parts:
-                            name = path.relative_to(package).as_posix()
-                            data = path.read_bytes()
-                            if name == "ember/skills/ember/locale/en/SKILL.md":
-                                data += b"\nA newer English line.\n"
-                            archive.writestr(name, data)
-            self.assertEqual(updates.changed_system_copies(wheel, "zh"), [])
-            self.assertEqual(updates.changed_system_copies(wheel, "en"), ["ember Skill"])
-
     def test_the_update_prompt_follows_the_workspace_language(self):
         from ember import updates
         with tempfile.TemporaryDirectory() as temp:
