@@ -217,7 +217,7 @@ class ReviewPageTests(TaskPageTests):
         empty = review_page_data({**self.snapshot, "tasks": [], "reports": [{"id": "r", "title": "<手动>", "mode": "selected"}]})["head_html"]
         self.assertIn("还没有保存过每周整理", empty)
         self.assertNotIn("手动", empty)
-        self.assertIn('data-execution-confirm-trigger aria-label="开始整理并确认执行器" title="开始整理并确认执行器" disabled', empty)
+        self.assertIn('data-execution-confirm-trigger aria-label="开始整理并确认 AI 工具" title="开始整理并确认 AI 工具" disabled', empty)
 
     def test_review_data_search_and_reports(self):
         page = review_page_data(self.snapshot)

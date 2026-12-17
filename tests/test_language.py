@@ -214,8 +214,8 @@ class LanguageInterfaceTests(Served, unittest.TestCase):
         self.assertEqual(json.loads(self.get(server, "/api/nope")[1])["error"], "No such endpoint")
         self.assertEqual(self.get(server, "/i18n.js")[0], 200)
         # Python callers translate the same catalog; Chinese stays the identity.
-        self.assertEqual(language.text("en", "执行器 {name}", name="Codex"), "Executor Codex")
-        self.assertEqual(language.text("zh", "执行器 {name}", name="Codex"), "执行器 Codex")
+        self.assertEqual(language.text("en", "AI 工具 {name}", name="Codex"), "AI tool Codex")
+        self.assertEqual(language.text("zh", "AI 工具 {name}", name="Codex"), "AI 工具 Codex")
         self.assertEqual(i18n.language(), "zh")
 
     def test_catalog_placeholders_match(self):

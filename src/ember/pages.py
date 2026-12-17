@@ -30,7 +30,7 @@ EXECUTOR_NAMES = {"codex": "Codex", "opencode": "OpenCode", "claude-code": "Clau
 MACHINE_LOG_KINDS = ("添加输入快照", "添加草稿交付", "登记输入引用")
 BODY_SECTIONS = (("任务目标", "goal"), ("任务描述", "description"), ("当前结果", "current"), ("下一步", "next"))
 WORK_NAMES = {"text": "文字", "image": "图片", "video": "视频", "audio": "音频", "data": "数据", "mixed": "混合", "system": "系统"}
-KIND_NAMES = {"input": "输入资料", "draft": "草稿交付", "formal": "正式交付", "inbox": "收件箱"}
+KIND_NAMES = {"input": "输入资料", "draft": "待你确认的成果", "formal": "已确认的成果", "inbox": "收件箱"}
 # 任务检视 is the open-source page for organizing tasks; there is no archive center here.
 HOME_INTENTS = [{"pattern": "整理|任务主线|合并|拆分", "label": "看起来像任务整理", "href": "#review", "target": "任务检视"}]
 
@@ -96,7 +96,7 @@ def task_page(snapshot: dict, task_id: str) -> dict | None:
         "parent": {"title": parent["title"], "href": task_href(parent["id"])} if parent else None,
         "body_html": markdown_to_html(body),
         "technical": [f"Skill {'、'.join(task.get('skills_used') or []) or t('未记录')}",
-                      t("执行器 {name}", name=t(EXECUTOR_NAMES.get(task.get('executor') or '', task.get('executor') or t('未记录'))))],
+                      t("AI 工具 {name}", name=t(EXECUTOR_NAMES.get(task.get('executor') or '', task.get('executor') or t('未记录'))))],
         "log": {"entries": logs, "machine_prefixes": tuple(t(kind) for kind in MACHINE_LOG_KINDS)} if logs else None,
         "related": [{"task_id": item["id"], "title": item["title"], "href": task_href(item["id"]), "status": item["status"],
                      "status_label": t(STATUS_NAMES.get(item["status"], item["status"]))} for item in related_tasks] if task.get("kind") == "task_line" else None,
@@ -330,7 +330,7 @@ def project_page(snapshot: dict, project_id: str) -> dict | None:
     return {
         "title": project["name"], "eyebrow": "SYSTEM" if system else "PROJECT", "group_filter": False,
         "hero_actions_html": f'<button class="button ghost" type="button" data-action="new-task" data-project="{html.escape(project_id, quote=True)}">{t("新建任务")}</button>',
-        "launcher": {"confirm_label": t("开始{entity}任务并确认执行器", entity=entity), "form": {
+        "launcher": {"confirm_label": t("开始{entity}任务并确认 AI 工具", entity=entity), "form": {
             "hidden": [("project_id", project_id)], "attrs": [("data-execution-confirm", None), ("data-execution-label", t("开始{entity}任务", entity=entity))]}},
         **{key: value for key, value in project_focus(project).items() if key in ("focus", "focus_updated", "focus_stale")},
         "stats": {"active": sum(item["status"] in ("active", "waiting_user", "blocked") for item in tasks),
@@ -480,7 +480,7 @@ def _weekly_summary(snapshot: dict, has_tasks: bool) -> str:
     since = (datetime.now() - timedelta(days=7)).strftime("%Y-%m-%d")
     label = t("再次整理") if latest and str(latest.get("date") or "")[:10] >= since else t("开始整理")
     form = (f'<form class="action-form" id="weekly-prompt-form" data-execution-confirm data-execution-label="{label}">'
-            f'<input type="hidden" name="weekly" value="1">{execution_confirm_button(t("{label}并确认执行器", label=label), disabled=not has_tasks)}</form>')
+            f'<input type="hidden" name="weekly" value="1">{execution_confirm_button(t("{label}并确认 AI 工具", label=label), disabled=not has_tasks)}</form>')
     return (f'<div class="review-weekly-summary"><span class="review-weekly-label">{t("上周整理")}</span><div class="weekly-state">{html.escape(state)}</div>'
             f'<div class="weekly-actions inline"><span class="weekly-action-label">{label}</span>{form}</div></div>')
 
@@ -545,7 +545,7 @@ def report_preview(snapshot: dict, report_id: str) -> dict | None:
             "detail_url": "#review", "has_delivery": False}
 
 
-SUBTYPES = {"draft": ("draft", "草稿交付"), "formal": ("final", "正式交付"), "input": ("snapshot", "快照")}
+SUBTYPES = {"draft": ("draft", "待你确认的成果"), "formal": ("final", "已确认的成果"), "input": ("snapshot", "快照")}
 LIBRARY_FORMS = [
     {"kind": "delivery", "hidden": [], "label": "用所选交付文件开始处理", "confirm_label": "核对所选交付文件并开始处理"},
     {"kind": "input", "hidden": [], "label": "用所选输入资料开始处理", "confirm_label": "核对所选输入资料并开始处理"},

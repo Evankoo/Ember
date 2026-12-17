@@ -75,10 +75,10 @@ def preview_kind(path: Path) -> str:
 
 
 PROMPT_TITLE = "## 余烬 · Ember 共享任务提示"
-PROMPT_HEADINGS = ("任务", "上下文", "输入与真源", "授权边界", "成功标准", "输出")
+PROMPT_HEADINGS = ("任务", "上下文", "资料", "能做和不能做", "成功标准", "输出")
 WEEKLY_REVIEW_DAYS, WEEKLY_REVIEW_LIMIT = 7, 100
 PROMPT_PAGES = {"home": "首页任务入口", "task": "任务详情", "project": "项目页", "library": "资料浏览", "review": "任务检视"}
-_EN_PROMPT_HEADINGS = ("Task", "Context", "Inputs and sources of truth", "Authorization boundaries", "Success criteria", "Output")
+_EN_PROMPT_HEADINGS = ("Task", "Context", "Materials", "What you may and may not do", "Success criteria", "Output")
 
 
 def prompt_task(value: str) -> str:
@@ -98,7 +98,7 @@ def prompt_task(value: str) -> str:
 
 def shared_prompt(task: str, context: str, inputs: str, authorization: str, success: str,
                   output: str = "先给结论，再报告实际动作、验证结果和待确认项。", language: str = lang.DEFAULT) -> dict:
-    """Executor-neutral prompt in the full workbench's fixed order: 任务 → 上下文 → 输入与真源 → 授权边界 → 成功标准 → 输出."""
+    """Executor-neutral prompt in the full workbench's fixed order: 任务 → 上下文 → 资料 → 能做和不能做 → 成功标准 → 输出."""
     task = prompt_task(task)
     title, headings = lang.text(language, PROMPT_TITLE), (PROMPT_HEADINGS if language == lang.DEFAULT else _EN_PROMPT_HEADINGS)
     output = lang.finished(language, output)
@@ -795,9 +795,9 @@ class Workspace:
                 project = cards[task_id][1]["project"] if task_id in cards else ""
                 if kind == "task":  # one folder per task: the card says whether it is still a draft
                     stage = "formal" if task_id in cards and cards[task_id][1]["status"] == "completed" else "draft"
-                    result.append(self._file_meta(path, stage, task_id, project, self._w({"draft": "草稿交付", "formal": "正式交付"}[stage])))
+                    result.append(self._file_meta(path, stage, task_id, project, self._w({"draft": "待你确认的成果", "formal": "已确认的成果"}[stage])))
                     continue
-                purpose = self._w({"input": "输入快照", "draft": "草稿交付", "formal": "正式交付", "inbox": "待分类来源"}[kind])
+                purpose = self._w({"input": "输入快照", "draft": "待你确认的成果", "formal": "已确认的成果", "inbox": "待分类来源"}[kind])
                 if kind == "input" and task_id in cards:
                     input_data = cards[task_id][1].get("inputs", {})
                     items = input_data.get("items", []) if isinstance(input_data, dict) else []
@@ -1650,7 +1650,7 @@ class Workspace:
                 inputs.append(f"- 项目说明正本：{self.docs / self.project_card(project['id'])}")
             for file_id in file_ids:
                 item = self.raw_file(file_id)[1]
-                inputs.append(f"- 所选资料（{ {'input': '输入资料', 'draft': '草稿交付', 'formal': '正式交付', 'inbox': '待分类来源'}[item['kind']] }）：{self.docs / item['relative_path']}")
+                inputs.append(f"- 所选资料（{ {'input': '输入资料', 'draft': '待你确认的成果', 'formal': '已确认的成果', 'inbox': '待分类来源'}[item['kind']] }）：{self.docs / item['relative_path']}")
             for staging_id, file in staged:
                 inputs.append(f"- 用户拖入的文件「{file.name}」（{file.stat().st_size} 字节，暂存编号 {staging_id}）：{file}")
             if staged:

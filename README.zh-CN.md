@@ -76,6 +76,16 @@ Windows（PowerShell）：
 powershell -ExecutionPolicy Bypass -c "iex ([Text.Encoding]::UTF8.GetString((iwr -UseBasicParsing https://github.com/Evankoo/Ember/releases/latest/download/install.ps1).RawContentStream.ToArray()).TrimStart([char]0xFEFF))"
 ```
 
+GitHub 打不开时，从国内下载源取同一份脚本：
+
+```bash
+curl -fsSL https://ai.evan-manual.com/ember/download/install.sh | sh
+```
+
+```powershell
+powershell -ExecutionPolicy Bypass -c "iex ([Text.Encoding]::UTF8.GetString((iwr -UseBasicParsing https://ai.evan-manual.com/ember/download/install.ps1).RawContentStream.ToArray()).TrimStart([char]0xFEFF))"
+```
+
 ### 升级
 
 ```bash

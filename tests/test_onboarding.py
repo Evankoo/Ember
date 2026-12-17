@@ -149,7 +149,7 @@ class OnboardingTests(Fixture):
     def test_first_task_is_created_through_normal_daily_task_api(self):
         task = self.tracking_task()
         self.workspace.add_material(task["id"], {"kind": "input", "name": "首次对话.md",
-                                                "content": "用户已确认文档库和当前执行器，现在记录本次对话。",
+                                                "content": "用户已确认文档库和当前 AI 工具，现在记录本次对话。",
                                                 "purpose": "首次使用对话的真实摘要"})
         state = self.workspace.snapshot()
         self.assertEqual(len(state["tasks"]), 1)

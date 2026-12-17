@@ -219,7 +219,7 @@ class HTTPTests(unittest.TestCase):
         self.assertEqual((self.docs / "交付" / identifier / "产物.md").read_text(), "完整产物")
 
     def test_execution_metadata_is_persisted_through_existing_task_routes(self):
-        task = self.data("/api/tasks", "POST", {"title": "执行器登记", "goal": "如实记录", "executor": "codex", "skills_used": ["ember"]})
+        task = self.data("/api/tasks", "POST", {"title": "AI 工具登记", "goal": "如实记录", "executor": "codex", "skills_used": ["ember"]})
         identifier = task["id"]
         self.data(f"/api/tasks/{identifier}", "POST", {"executor": "opencode", "skills_used": ["example-skill"]})
         path = self.docs / f"tasks/active/{identifier}.md"

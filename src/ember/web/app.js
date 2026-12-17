@@ -29,7 +29,7 @@ const app = (() => {
   const actionKey = (action, label, attrs = "", extra = "") => `<button class="ember-action-trigger ${extra}" type="button" data-action="${action}" title="${esc(label)}" aria-label="${esc(label)}" ${attrs}>${actionMark}</button>`;
   const option = (value, name, current) => `<option value="${esc(value)}"${value === current ? " selected" : ""}>${esc(name)}</option>`;
   const projectOptions = (current = "", all = true) => `${all ? option("", "全部项目", current) : ""}${data().projects.map(p => option(p.id, p.name, current)).join("")}${option("independent", "独立任务", current)}`;
-  const kindName = kind => ({ input: "输入资料", draft: "草稿交付", formal: "正式交付", inbox: "收件箱" }[kind] || kind);
+  const kindName = kind => ({ input: "输入资料", draft: "待你确认的成果", formal: "已确认的成果", inbox: "收件箱" }[kind] || kind);
   const taskLink = item => `#task/${encodeURIComponent(item.id)}`;
   const formError = form => form.querySelector(".form-error");
   const bytes = n => n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : n >= 1024 ? `${(n / 1024).toFixed(1)} KB` : `${n || 0} B`;
@@ -607,7 +607,7 @@ const app = (() => {
   }
 
   function addMaterial(id) {
-    openDialog("添加资料", `<form id="material-form" class="stack dialog-form" data-form="material" data-id="${esc(id)}"><label>资料用途<select id="material-kind" name="kind"><option value="input">输入资料</option><option value="draft">草稿交付</option><option value="reference">引用已有资料</option></select></label><fieldset id="material-text-fields" class="stack"><label>文件名称<input id="material-name" name="name" required placeholder="例如 方案.md"></label><label>文本内容<textarea id="material-content" name="content" required rows="12"></textarea></label><small>按所选用途写入独立目录。已有同名文件不会被覆盖。</small></fieldset><fieldset id="material-reference-fields" class="stack" disabled hidden><label>来源资料<select id="material-reference-path" name="reference_path"><option value="">选择当前工作区内的文件</option>${data().files.map(f => option(f.id, `${f.name} · ${kindName(f.kind)} · ${task(f.taskId)?.title || projectName(f.project)}`, "")).join("")}</select></label><small>登记现有资料的位置和用途，保留来源归属，不复制文件。</small></fieldset><label>资料用途说明<input id="material-purpose" name="purpose" placeholder="例如：作为本次方案的表达参考"></label><p class="form-error" role="alert"></p><div class="form-actions"><button id="material-submit" class="button primary" type="submit">保存资料</button><button class="button ghost" type="button" data-action="close-dialog">取消</button></div></form>`);
+    openDialog("添加资料", `<form id="material-form" class="stack dialog-form" data-form="material" data-id="${esc(id)}"><label>资料用途<select id="material-kind" name="kind"><option value="input">输入资料</option><option value="draft">待你确认的成果</option><option value="reference">引用已有资料</option></select></label><fieldset id="material-text-fields" class="stack"><label>文件名称<input id="material-name" name="name" required placeholder="例如 方案.md"></label><label>文本内容<textarea id="material-content" name="content" required rows="12"></textarea></label><small>按所选用途写入独立目录。已有同名文件不会被覆盖。</small></fieldset><fieldset id="material-reference-fields" class="stack" disabled hidden><label>来源资料<select id="material-reference-path" name="reference_path"><option value="">选择当前工作区内的文件</option>${data().files.map(f => option(f.id, `${f.name} · ${kindName(f.kind)} · ${task(f.taskId)?.title || projectName(f.project)}`, "")).join("")}</select></label><small>登记现有资料的位置和用途，保留来源归属，不复制文件。</small></fieldset><label>资料用途说明<input id="material-purpose" name="purpose" placeholder="例如：作为本次方案的表达参考"></label><p class="form-error" role="alert"></p><div class="form-actions"><button id="material-submit" class="button primary" type="submit">保存资料</button><button class="button ghost" type="button" data-action="close-dialog">取消</button></div></form>`);
   }
 
   function completeTask(id) {
@@ -617,7 +617,7 @@ const app = (() => {
 
   function promote(id) {
     const t = task(id), drafts = data().files.filter(f => f.taskId === id && f.kind === "draft");
-    openDialog("正式交付并完成", `<form id="promote-form" class="stack dialog-form" data-form="promote" data-id="${esc(id)}"><p>完成“${esc(t.title)}”，将${drafts.length ? ` ${drafts.length} 个草稿文件` : "现有草稿目录"}标为正式交付，保留输入资料，再保存任务完成状态。</p><div>${drafts.map(f => `<p class="muted">${esc(f.name)}</p>`).join("")}</div><label class="check-label"><input id="promote-confirmation" name="confirmation" type="checkbox" required><span>我已核对当前结果与交付内容，确认正式交付并完成这个任务。</span></label><p class="form-error" role="alert"></p><div class="form-actions"><button id="promote-submit" class="button primary" type="submit">确认正式交付并完成</button><button class="button ghost" type="button" data-action="close-dialog">取消</button></div></form>`);
+    openDialog("确认完成", `<form id="promote-form" class="stack dialog-form" data-form="promote" data-id="${esc(id)}"><p>完成“${esc(t.title)}”，将${drafts.length ? ` ${drafts.length} 个草稿文件` : "现有草稿目录"}标为已确认的成果，保留输入资料，再保存任务完成状态。</p><div>${drafts.map(f => `<p class="muted">${esc(f.name)}</p>`).join("")}</div><label class="check-label"><input id="promote-confirmation" name="confirmation" type="checkbox" required><span>我已核对当前结果与交付内容，确认完成这个任务。</span></label><p class="form-error" role="alert"></p><div class="form-actions"><button id="promote-submit" class="button primary" type="submit">确认完成</button><button class="button ghost" type="button" data-action="close-dialog">取消</button></div></form>`);
   }
 
 
@@ -648,7 +648,7 @@ const app = (() => {
           await mutate(path, material); closeDialog(); notice(isReference ? "资料引用已登记，来源文件保持原位。" : "文本资料已保存，原有文件保留。"); break;
         }
         case "complete": await mutate(`api/tasks/${encodeURIComponent(form.dataset.id)}/complete`, { confirmation: fields.has("confirmation") }); closeDialog(); notice("任务已完成，任务记录与资料已保留。"); break;
-        case "promote": await mutate(`api/tasks/${encodeURIComponent(form.dataset.id)}/promote`, { confirmation: fields.has("confirmation") }); closeDialog(); notice("正式交付已保存，任务已完成。"); break;
+        case "promote": await mutate(`api/tasks/${encodeURIComponent(form.dataset.id)}/promote`, { confirmation: fields.has("confirmation") }); closeDialog(); notice("成果已确认，任务已完成。"); break;
       }
     } catch (failure) { if (failure.saved) form.dataset.committed = "true"; if (error) error.textContent = failure.message; else notice(failure.message, true); }
     finally { delete form.dataset.busy; controls.forEach(button => { button.disabled = Boolean(form.dataset.committed); button.removeAttribute("aria-busy"); }); }
