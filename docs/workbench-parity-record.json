@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "checked_at": "2026-12-18T08:32:22+00:00",
-  "source_commit": "6c2758ab97e19cab96da7b0d830027bb90ea34b5",
-  "ui_sha256": "8446840ebfff9c3b9cadfd6b1579795c2fb70e502b7991ea2eb2ba600c3a212f",
+  "checked_at": "2026-12-18T08:44:48+00:00",
+  "source_commit": "a11028809ffb485eba76d576121b19afaa682d74",
+  "ui_sha256": "8cf6439f24dd1b9dd064a281dda5d0300fc678316fe560ff02d6aee502cc38fc",
   "pages": [
     "home",
     "home-confirm",
