@@ -1,4 +1,4 @@
-/* 执行环境 editor on the settings page: edit, add, find and remove local programs, choose the default,
+/* AI 工具 editor on the settings page: edit, add, find and remove local programs, choose the default,
    check the paths and save. Everything is a draft until saved. The page renders the markup
    (ember_ui/pages/settings.py execution()); mount(root, options) wires it and returns {destroy}.
    Options (each optional; the defaults are the full workbench's form posts):

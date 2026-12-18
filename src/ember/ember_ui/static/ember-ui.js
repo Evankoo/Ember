@@ -105,7 +105,7 @@
     if(data.kind==='audio') return `<div class="library-preview-media"><audio src="${previewEsc(data.raw_url)}" controls preload="metadata"></audio></div>`;
     if(previewKind==='document'){
       if(data.preview_error||!data.page_count){
-        return `<div class="document-preview-error"><strong>${previewEsc(data.document_label||'文档')} 暂时无法预览</strong><span>${previewEsc(data.preview_error||'文件没有可显示的页面。')} 你仍可以在 Finder 中显示或用系统应用打开。</span></div>`;
+        return `<div class="document-preview-error"><strong>${previewEsc(data.document_label||'文档')} 暂时无法预览</strong><span>${previewEsc(data.preview_error||'文件没有可显示的页面。')} 你仍可以在 Finder 中显示或用默认应用打开。</span></div>`;
       }
       return `<div class="document-preview" data-document-preview data-page-count="${Number(data.page_count)||1}" data-page-url="${previewEsc(data.page_url)}"><div class="document-toolbar"><div class="document-toolbar-group"><button type="button" data-document-prev aria-label="上一页">‹</button><span class="document-page-counter"><strong data-document-current>1</strong> / ${Number(data.page_count)||1}</span><button type="button" data-document-next aria-label="下一页">›</button></div><span class="document-kind">${previewEsc(data.document_label||'文档')}</span><div class="document-toolbar-group"><button type="button" data-document-zoom-out aria-label="缩小">−</button><span class="document-zoom-label" data-document-zoom-label>适合页面</span><button type="button" data-document-zoom-in aria-label="放大">＋</button><button type="button" data-document-fit>适页</button></div></div><div class="document-canvas" tabindex="0"><div class="document-page-wrap"><img class="document-page loading" data-document-page src="${previewEsc(data.page_url)}1" alt="${previewEsc(data.name)} 第 1 页"></div></div></div>`;
     }

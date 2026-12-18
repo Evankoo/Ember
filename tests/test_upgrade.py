@@ -173,16 +173,18 @@ if __name__ == "__main__":
 
 
 def as_before_0_27(workspace) -> None:
-    """Give a library the 0.26 folder names: tasks/ and 任务资料/ (English: tasks/), with the old paths on the cards."""
+    """Give a library the 0.26 folder names: tasks/, 任务资料/ and 管理中心/ (English: tasks/, Admin/), old paths on the cards."""
     v = workspace.v
     tasks_before = workspace.docs / f".{v.tasks}.old"
     (workspace.docs / v.tasks).rename(tasks_before)
     tasks_before.rename(workspace.docs / v.tasks_v026)
     if v.inputs != v.inputs_v026:
         (workspace.docs / v.inputs).rename(workspace.docs / v.inputs_v026)
+    (workspace.docs / v.admin).rename(workspace.docs / v.admin_v027)
     for card in (workspace.docs / v.tasks_v026).rglob("*.md"):
         text = card.read_text(encoding="utf-8").replace(f"{v.tasks}/", f"{v.tasks_v026}/")
-        card.write_text(text.replace(f"{v.inputs}/", f"{v.inputs_v026}/"), encoding="utf-8")
+        text = text.replace(f"{v.inputs}/", f"{v.inputs_v026}/")
+        card.write_text(text.replace(f"{v.admin}/", f"{v.admin_v027}/"), encoding="utf-8")
 
 
 class FolderRenameTests(unittest.TestCase):
@@ -210,6 +212,11 @@ class FolderRenameTests(unittest.TestCase):
         self.assertTrue((workspace.docs / "任务资料" / task["id"] / "notes.md").is_file())
         self.assertFalse((workspace.docs / "任务卡").exists())
         self.assertFalse((workspace.docs / "输入").exists())
+        report = workspace.save_report({"title": "旧库整理", "content": "内容"})
+        self.assertTrue(report["id"].startswith("管理中心/整理记录/"))
+        workspace.set_important(task["id"], {"important": True, "revision": workspace.snapshot()["revision"]})
+        self.assertTrue((workspace.docs / "管理中心/运行状态/任务视图/workbench-views.json").is_file())
+        self.assertFalse((workspace.docs / "Ember工作台").exists())
 
     def test_upgrade_renames_the_folders_backs_up_the_cards_and_rewrites_their_paths(self):
         workspace = self.library()
@@ -219,11 +226,12 @@ class FolderRenameTests(unittest.TestCase):
         self.assertIn("任务资料/autumn-plan/", old_card)
         workspace = Workspace(workspace.path)
         result = upgrade.upgrade(workspace, now=datetime(2026, 12, 18, 9, 30))
-        self.assertEqual(result["folders"]["renamed"], [{"from": "tasks", "to": "任务卡"}, {"from": "任务资料", "to": "输入"}])
+        self.assertEqual(result["folders"]["renamed"], [{"from": "tasks", "to": "任务卡"}, {"from": "任务资料", "to": "输入"},
+                                                       {"from": "管理中心", "to": "Ember工作台"}])
         self.assertGreater(result["folders"]["cards"], 0)
         import os
         names = set(os.listdir(workspace.docs))
-        self.assertTrue({"任务卡", "输入"} <= names and not {"tasks", "任务资料"} & names)
+        self.assertTrue({"任务卡", "输入", "Ember工作台"} <= names and not {"tasks", "任务资料", "管理中心"} & names)
         self.assertEqual({p.name: p.read_text() for p in (workspace.docs / "任务卡").rglob("*.md")}, expected)
         backup = Path(result["backup"])
         self.assertEqual((backup / "cards/tasks/active/autumn-plan.md").read_text(), old_card)
@@ -251,7 +259,7 @@ class FolderRenameTests(unittest.TestCase):
         self.assertIn("tasks", os.listdir(workspace.docs))
         workspace = Workspace(workspace.path)
         result = upgrade.upgrade(workspace, now=datetime(2026, 12, 18, 9, 30))
-        self.assertEqual(result["folders"]["renamed"], [{"from": "tasks", "to": "Tasks"}])
+        self.assertEqual(result["folders"]["renamed"], [{"from": "tasks", "to": "Tasks"}, {"from": "Admin", "to": "Ember Workbench"}])
         names = os.listdir(workspace.docs)
         self.assertIn("Tasks", names)
         self.assertNotIn("tasks", names)

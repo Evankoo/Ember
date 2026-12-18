@@ -32,7 +32,7 @@ BODY_SECTIONS = (("任务目标", "goal"), ("任务描述", "description"), ("�
 WORK_NAMES = {"text": "文字", "image": "图片", "video": "视频", "audio": "音频", "data": "数据", "mixed": "混合", "system": "系统"}
 KIND_NAMES = {"input": "输入资料", "draft": "待你确认的成果", "formal": "已确认的成果", "inbox": "收件箱"}
 # 任务检视 is the open-source page for organizing tasks; there is no archive center here.
-HOME_INTENTS = [{"pattern": "整理|任务主线|合并|拆分", "label": "看起来像任务整理", "href": "#review", "target": "任务检视"}]
+HOME_INTENTS = [{"pattern": "整理|任务主线|合并|拆分", "label": "看起来像任务整理", "href": "#review", "target": "任务整理"}]
 
 
 def size_label(n: int) -> str:
@@ -454,7 +454,7 @@ def projects_page_data(snapshot: dict) -> dict:
         filters.append(("other", t("未分类"), uncategorized))
     filters.append(("independent", t("独立任务"), 1))
     return {"counts": {"projects": len(projects), "active": sum(task["status"] == "active" for task in tasks), "attention": attention},
-            "filters": filters, "empty_html": t("该分类尚未登记项目。"), "cards": cards}
+            "filters": filters, "empty_html": t("这个分类下还没有项目。"), "cards": cards}
 
 
 def render_projects(snapshot: dict) -> str:
@@ -599,23 +599,23 @@ SETTINGS_HEALTH = (
 )
 
 
-# 执行环境 uses the full workbench's editor; saving and checking go through this package's JSON API (app.js).
+# AI 工具 uses the full workbench's editor; saving and checking go through this package's JSON API (app.js).
 EXECUTION_COPY = {"default_hint": "确认执行时“复制并打开”会使用这里保存的软件。",
                   "save_hint": "保存才会更新本机余烬配置；不读取或修改软件的模型、登录和权限。"}
 
 
 def render_settings(skills: list[dict], environment: dict) -> str:
-    """设置: the shared shell, status bar, 执行环境 editor and Skills module. 检查更新 is the version line in the sidebar."""
+    """设置: the shared shell, status bar, AI 工具 editor and Skills module. 检查更新 is the version line in the sidebar."""
     scroll = lambda target: [("data-action", "scroll-to"), ("data-id", target)]
     return settings_template.render({
-        "nav": [{"href": "#settings", "label": t("执行环境"), "attrs": scroll("execution")},
+        "nav": [{"href": "#settings", "label": t("AI 工具"), "attrs": scroll("execution")},
                 {"href": "#settings", "label": "Skills", "attrs": scroll("skills")}],
         "execution_html": settings_template.execution({"environment": environment, "config_path": environment.get("config_path", ""), "copy": {key: t(value) for key, value in EXECUTION_COPY.items()}}),
         "health_html": t(SETTINGS_HEALTH),
         "skills": {
             # Registration is not proof that a model is signed in or can run; professional Skills are the user's own.
             "summary": t("基础 Skill · 登记不代表模型已登录或能够执行"),
-            "categories": [{"key": "basic", "label": t("基础"), "count": len(skills), "note": t("已登记")}] if skills else [],
+            "categories": [{"key": "basic", "label": t("基础"), "count": len(skills), "note": t("已添加")}] if skills else [],
             "rows": [{"name": item["name"], "display_name": item["name"], "description": item.get("purpose") or t("已登记基础 Skill"),
                       "category": "basic", "category_label": t("基础"), "profile": "always", "state": "available", "state_label": item.get("version") or t("未登记版本"),
                       "details": [(t("登记文件"), f".agents/skills/{item['name']}/SKILL.md")]} for item in skills],
@@ -629,7 +629,10 @@ def render_settings(skills: list[dict], environment: dict) -> str:
 SHARED_SCRIPTS = ("ember-ui", "sidebar", "execution-confirm", "task-detail", "home", "task-overview", "projects", "project",
                   "system", "review", "library", "settings", "executor-settings")
 PAGE_STYLES = ("task-detail:task", "projects:projects", "project:project", "system:system", "settings:settings", "executor-settings:settings")
-PRIMARY_PAGES = (("home", "任务台"), ("projects", "项目视图"), ("review", "任务检视"), ("library", "资料浏览"), ("settings", "设置"))
+# (route, sidebar label, catalog key): the short Chinese labels match the full workbench; English keeps
+# the page names (Projects, Review, Library), since 项目 and 资料 alone translate differently elsewhere.
+PRIMARY_PAGES = (("home", "任务台", "任务台"), ("projects", "项目", "项目视图"), ("review", "整理", "任务检视"),
+                 ("library", "资料", "资料浏览"), ("settings", "设置", "设置"))
 CATEGORY_CLASSES = ("account_operations", "course_teaching", "novel_writing", "system_building")
 WORKBENCH_DIALOG = ('<dialog id="workbench-dialog" class="paper-dialog workbench-dialog" aria-labelledby="dialog-title">'
                     '<header class="paper-dialog-head"><div><h2 id="dialog-title"></h2></div><button id="dialog-close" class="home-dialog-close" type="button" aria-label="{close}">×</button></header>'
@@ -641,7 +644,8 @@ def render_index() -> str:
         "brand": {"href": "#home", "label": t("余烬首页"), "name": t("余烬"), "subtitle": t("AI 任务系统")},
         "aside_attrs": [("id", "sidebar"), ("aria-label", t("工作台导航"))],
         "nav_id": "sidebar-nav", "nav_attrs": [("aria-label", t("页面与工作区"))],
-        "primary": [{"label": t(label), "href": f"#{key}", "attrs": [("data-nav", key)]} for key, label in PRIMARY_PAGES],
+        "primary": [{"label": label if i18n.language() == i18n.DEFAULT else t(source), "href": f"#{key}",
+                     "attrs": [("data-nav", key)]} for key, label, source in PRIMARY_PAGES],
         "workspace_id": "workspace-nav",
         "runtime_label": t("工作区状态"),
         "runtime_html": t('<span id="workspace-state" class="machine">正在读取工作区…</span><button id="update-button" class="sync-state version-update" type="button" data-action="check-update"></button>'),

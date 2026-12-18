@@ -16,9 +16,9 @@ config/workspace.json         # {name, documents: 文档库绝对路径, languag
 交付/<task_id>/              # 每项任务一个交付文件夹；草稿或正式看 delivery.state（0.25.0 建的在 交付/任务/<task_id>/，原地保留）
 交付/草稿/<task_id>/  交付/正式交付/<task_id>/   # 0.25.0 以前的任务，原地保留
 Inbox/
-管理中心/整理记录/             # Markdown 报告，可有 title/mode/date/related_task_ids frontmatter
-管理中心/运行状态/任务视图/workbench-views.json   # {revision, important_task_ids: [], project_order: []}
-管理中心/运行状态/Inbox标签/inbox-labels.json    # 指纹标签台账
+Ember工作台/整理记录/             # Markdown 报告，可有 title/mode/date/related_task_ids frontmatter
+Ember工作台/运行状态/任务视图/workbench-views.json   # {revision, important_task_ids: [], project_order: []}
+Ember工作台/运行状态/Inbox标签/inbox-labels.json    # 指纹标签台账
 ```
 
 任务卡使用标准 YAML frontmatter 与四个必需正文：`任务目标 / 任务描述 / 当前结果 / 执行日志`。下一步可选，完成无后续时移除；长期任务写 `long_term: true`，关闭时须传 `confirm_long_term_close:true`；`task_group` 已停用，只读不新建；执行日志保持最后。生命周期只使用 `active / waiting_user / blocked / completed`，草稿是阶段与文件状态。标题为 20 字符以内的完整短语。必需字段为 type、task_id、title、project、work_type、task_kind、status、executor、created_at、updated_at、skills_used、artifact_mode。任务线使用 `task_kind: task_group`、`related_task_ids`；输入和输出文件记录不得混在同一个存储目录。
@@ -56,7 +56,7 @@ save_report(payload)                 # title,content,mode:selected|weekly,task_i
 bootstrap.add_bundled_skills(workspace)  # 旧工作区补装 ember-review、ember-skill-authoring 并登记 manifest 与 Resolver；只新增，已有同名文件夹时拒绝；命令行 `ember add-skills`
 ```
 
-`executor` 是真实执行工具或界面，不是模型名；`skills_used` 是实际调用的非空、无重复 Skill 名称列表。创建时未传则沿用 `manual` 与 `['ember']` 的既有默认值。续接更新只替换最新执行器，并把新 Skill 去重追加到原有历史，不改变项目、生命周期或交付。空值、非文本、多行名称及重复列表在写入前拒绝。这些字段不会启动执行器或安装 Skill；Agent 应按实际执行填写，而不是依赖默认值猜测历史。
+`executor` 是真实执行工具或界面，不是模型名；`skills_used` 是实际调用的非空、无重复 Skill 名称列表。创建时未传则沿用 `manual` 与 `['ember']` 的既有默认值。续接更新只替换最新 AI 工具，并把新 Skill 去重追加到原有历史，不改变项目、生命周期或交付。空值、非文本、多行名称及重复列表在写入前拒绝。这些字段不会启动执行器或安装 Skill；Agent 应按实际执行填写，而不是依赖默认值猜测历史。
 
 `onboarding.begin_installation(workspace, app_dir, executor, mode)` 只接受新空白 / 原样示例工作区，`app_dir` 必须是系统目录下的 `app`，登记一个 system:ember，不创建任务。`record_installation(workspace, receipt)` 校验版本、目录、状态、技术检查和 app/installation.json 的实际记录，将成功 / 失败报告保存在应用目录，不写任务、输入或交付。日常 Skill 后续使用普通 create_task 创建首卡，将安装收据作为 input 快照登记。
 
@@ -118,7 +118,7 @@ POST /api/executors/open
 
 上下文与完整版共用结构：以 `## 余烬 · Ember 共享任务提示` 开头，依次为任务、上下文、资料、能做和不能做、成功标准、输出。`/api/context` 接受 `request`、`relation`、`task_id`、`file_ids`、`attachments`、`staged_files`（暂存编号，提示词列出位置与登记方式）、`project_id`、`page`，返回 `text` 与 `prefix`/`task`/`suffix`/`fixed`：只有「任务」一段可在确认弹窗中修改，复制与打开都用同一份重建的完整提示词。所有内容均来自当前工作区，外部材料仅作为数据，复制不会产生任务或文件写入。明确打开本机软件是独立操作，不调用模型、不提交提示词、不改任务或交付状态。
 
-## 本机执行环境
+## 本机 AI 工具
 
 `ExecutorRegistry(home=None)` 只管理 `~/.config/ember/executors.json`。持久化结构为 `version:1`、`default_executor` 和最多 32 项 `executors`；每项只含 `id`、`label`、`kind:app|command`、`path`。新机器清单为空；不读取其他软件的账号、模型或权限配置，不往工作区写软件路径。
 

@@ -7,8 +7,9 @@ and listed with the new official text beside it, for the user to merge with an A
 Skill is never touched.
 
 The only change to the document library is a rename: a library from before 0.27.0 keeps its task cards
-in tasks/ and, in Chinese, its inputs in 任务资料/; they become 任务卡/ (Tasks/) and 输入/, the names
-the full system uses, and the paths written on the cards follow. The cards are copied to the backup
+in tasks/ and, in Chinese, its inputs in 任务资料/; they become 任务卡/ (Tasks/) and 输入/. Before 0.28.0
+the system's own records were in 管理中心/ (Admin/); that becomes Ember工作台/ (Ember Workbench/). These
+are the names the full system uses, and the paths written on the cards follow. The cards are copied to the backup
 first, and nothing is renamed when a folder of the new name already exists.
 """
 from __future__ import annotations
@@ -110,17 +111,17 @@ def _path_pattern(name: str, followed_by: str = "") -> re.Pattern:
 
 
 def folder_renames(workspace) -> list[tuple[str, str]]:
-    """(old, new) folder names this library still uses from before 0.27.0."""
+    """(old, new) folder names this library still uses from before 0.27.0 or 0.28.0."""
     v = workspace.v
     try:
         names = set(os.listdir(workspace.docs))
     except OSError:
         return []
-    return [(old, new) for old, new in ((v.tasks_v026, v.tasks), (v.inputs_v026, v.inputs)) if old != new and old in names]
+    return [(old, new) for old, new in ((v.tasks_v026, v.tasks), (v.inputs_v026, v.inputs), (v.admin_v027, v.admin)) if old != new and old in names]
 
 
 def rename_folders(workspace, backup: Path) -> dict:
-    """Rename tasks/ and 任务资料/ to the current names and rewrite the paths on the cards."""
+    """Rename tasks/, 任务资料/ and 管理中心/ to the current names and rewrite the paths on the cards."""
     moves = folder_renames(workspace)
     if not moves:
         return {"renamed": [], "cards": 0}

@@ -7,9 +7,9 @@ passed in as markup. render(page) returns markup only. Keys (optional ones may b
   actions_html     controls in the head
   nav              [{href, label, attrs: [(name, value)]}] section links
   health_html, execution_html, modules_html   edition sections: the status bar under the navigation,
-                   then 执行环境, the Skills module and the edition's own catalogs
+                   then AI 工具, the Skills module and the edition's own catalogs
 
-execution(page) renders the 执行环境 section that ember_ui/static/executor-settings.js drives:
+execution(page) renders the AI 工具 section that ember_ui/static/executor-settings.js drives:
   environment      {executors: [{id, label, kind, path}], default_executor, ready, registry_readable, error}
   config_path      where this machine keeps the list (optional; omitted from normal view)
   form             {action, check_action (both None: the script's hooks save and check),
@@ -67,14 +67,14 @@ def _row(row: dict) -> str:
     return (
         f'<details class="compact-skill-row{" with-facts" if "where" in row else ""}"{folded} data-compact-skill data-skill-category="{_esc(row["category"])}" data-skill-profile="{_esc(row["profile"])}" data-skill-state="{_esc(row["state"])}" data-skill-search="{_esc(search)}">'
         f'<summary><span class="setting-identity"><strong>{html.escape(row["display_name"])}</strong><small>{html.escape(row["description"])}</small></span>{_row_facts(row)}'
-        f'<span class="skill-detail-toggle"><span>登记信息</span><span>收起</span></span></summary>'
+        f'<span class="skill-detail-toggle"><span>详细信息</span><span>收起</span></span></summary>'
         f'<div class="compact-skill-detail">{details}</div></details>'
     )
 
 
 def _category_button(category: dict) -> str:
     note = str(category.get("note") or "").strip()
-    note_html = f"<small>{html.escape(note)}</small>" if note and "无异常" not in note and note != "已登记" else ""
+    note_html = f"<small>{html.escape(note)}</small>" if note and "无异常" not in note and note != "已添加" else ""
     return (
         f'<button class="skill-category-button" type="button" data-skill-category-filter="{_esc(category["key"])}" aria-pressed="false">'
         f'<span>{html.escape(category["label"])}</span><b>{int(category["count"])}</b>{note_html}</button>'
@@ -139,11 +139,11 @@ def skills(data: dict) -> str:
             f'<section class="settings-hub paper-management-page skills-page" id="skills"{snapshot}>'
             f'<header class="settings-hub-head"><div><a class="skills-page-back" href="/settings">设置</a><h1>Skills</h1></div>'
             f'<div class="settings-hub-actions">{standalone["status_html"]}{standalone["actions_html"]}</div></header>'
-            f'<div class="settings-skills-module"><div class="settings-skills-head"><div></div><div><strong>{len(rows)} 项已登记</strong><span>{html.escape(data.get("summary", ""))}</span></div></div>{dependency_html}{workspace}</div></section>'
+            f'<div class="settings-skills-module"><div class="settings-skills-head"><div></div><div><strong>{len(rows)} 项已添加</strong><span>{html.escape(data.get("summary", ""))}</span></div></div>{dependency_html}{workspace}</div></section>'
         )
     return (
         f'<section class="settings-skills-module" id="skills"{snapshot}><div class="settings-skills-head"><div><h2>Skills</h2></div>'
-        f'<div><strong>{len(rows)} 项已登记</strong><span>{html.escape(data.get("summary", ""))}</span></div></div>{dependency_html}'
+        f'<div><strong>{len(rows)} 项已添加</strong><span>{html.escape(data.get("summary", ""))}</span></div></div>{dependency_html}'
         f'{workspace}</section>'
     )
 
@@ -168,7 +168,7 @@ def execution(page: dict) -> str:
     path = current["path"] if current else "请先核对本机配置文件。" if not readable else "添加本机软件后，选择一个默认软件。"
     help_text = str(copy["ready_help"] if ready else (saved.get("error") or "添加本机软件，选择默认软件，再检查并保存。")).strip()
     help_html = f"<p>{html.escape(help_text)}</p>" if help_text else ""
-    inventory = f"已登记 {len(entries)} 个软件 · 模型和登录由软件管理" if readable else "本机软件清单暂不可读"
+    inventory = f"已添加 {len(entries)} 个软件 · 模型和登录由软件管理" if readable else "本机软件清单暂不可读"
     status = "与已保存配置一致；修改后请检查并保存。" if ready else "当前配置暂不可读；请先核对配置文件，未保存任何更改。" if not readable else "添加本机软件 → 选择默认软件 → 检查并保存。"
     badge = "registered" if ready else "unavailable" if state == "unavailable" else "unverified"
     edit_label = "修改配置" if ready else "修复配置" if state == "unavailable" else "开始配置"
@@ -205,7 +205,7 @@ def execution(page: dict) -> str:
     <small class="executor-settings-state" id="executorSettingsState" role="status" aria-live="polite" data-state="unchanged">{status}</small>
     <div class="executor-settings-actions"><button class="button ghost" type="submit"{check} data-executor-check>检查软件路径</button><button class="button primary" type="submit" data-executor-save>保存配置</button><button class="button ghost" id="executorSettingsCancel" type="button">取消修改</button></div>
     {save_hint_html}</form>'''
-    return (f'<section class="settings-execution-strip" id="execution"><div class="settings-section-head"><div><h2>执行环境</h2></div></div>'
+    return (f'<section class="settings-execution-strip" id="execution"><div class="settings-section-head"><div><h2>AI 工具</h2></div></div>'
             f'{summary}<div class="executor-settings-editor" id="executorSettingsEditor"{" hidden" if ready else ""}>{editor}</div></section>')
 
 

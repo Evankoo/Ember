@@ -124,7 +124,7 @@ def render(page: dict) -> str:
         f'{_finder(page, "organizationReportPreviewFinder", "在 Finder 打开报告文件夹")}</div></div></section>'
     )
     head = (
-        f'<header class="review-page-head" id="taskOrganizationSection"><div class="review-page-heading"><h1>任务检视</h1><p>{int(stats.get("tasks", 0))} 项任务 · {int(stats.get("active", 0))} 项进行中 · {int(stats.get("focus", 0))} 项当前重点</p></div>'
+        f'<header class="review-page-head" id="taskOrganizationSection"><div class="review-page-heading"><h1>任务整理</h1><p>{int(stats.get("tasks", 0))} 项任务 · {int(stats.get("active", 0))} 项进行中 · {int(stats.get("focus", 0))} 项当前重点</p></div>'
         f'{page.get("head_html", "")}</header>'
     )
     return (

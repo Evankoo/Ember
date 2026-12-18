@@ -28,7 +28,7 @@ Ember turns each piece of work into a task record, so whoever picks it up next, 
 
 ## Languages
 
-Ember comes in Chinese and English. **The language is chosen once, when a workspace is created, and cannot be changed afterwards.** An English workspace is English throughout: folder names (`~/EmberDocs`, `Deliverables`, `Inputs`, `Projects`, `Admin`…), task-card headings, execution logs, project descriptions, the rule files, the bundled Skills, the prompts given to AI and the workbench interface. There is one installation package for both languages.
+Ember comes in Chinese and English. **The language is chosen once, when a workspace is created, and cannot be changed afterwards.** An English workspace is English throughout: folder names (`~/EmberDocs`, `Deliverables`, `Inputs`, `Projects`, `Ember Workbench`…), task-card headings, execution logs, project descriptions, the rule files, the bundled Skills, the prompts given to AI and the workbench interface. There is one installation package for both languages.
 
 ## Install
 
@@ -49,7 +49,7 @@ The AI downloads `ember-init-*.zip` from the [latest release](https://github.com
 0. It first asks you, in Chinese and English, to choose a language: 中文 or English. Choose English. Your choice cannot be changed after installation;
 1. it explains the fixed locations: the system folder `~/Ember` (rules, Skills, configuration and the program) and the document library `~/EmberDocs` (projects, tasks, materials and results);
 2. it installs the program, the basic folders and the three bundled Skills, creates the Ember system project and saves an installation record, without creating tasks in advance;
-3. it shows the real document library; after you confirm, it sets up the AI tool you are using and installs the daily Skill (you can switch tools later in “Settings → Execution environment → Change configuration”), and asks whether the workbench should start automatically at login (macOS and Windows);
+3. it shows the real document library; after you confirm, it sets up the AI tool you are using and installs the daily Skill (you can switch tools later in “Settings → AI tools → Change configuration”), and asks whether the workbench should start automatically at login (macOS and Windows);
 4. it uses the daily Skill to turn this conversation into your first task card, “Ember first use”, and asks you to check it in the workbench; it continues only after you say OK;
 5. it walks you through creating a simple practice project with the project Skill;
 6. finally it asks whether to confirm completion and remove the one-time installation guide. Your tasks, projects and materials stay, and the daily and project Skills remain.
@@ -91,7 +91,7 @@ When a new version exists it asks first, updates the program, and then handles t
 - files you have not changed are backed up to `~/Ember/.ember/upgrade-backups/` and replaced with the new version;
 - files you changed stay as they are, and you get a merge prompt to give an AI, which compares them one by one before merging;
 - bundled Skills new in this version are added, and the daily Skill in your AI tools is updated too;
-- when upgrading from 0.26 or earlier, the document library's `tasks/` folder is renamed `Tasks/` and the paths on the task cards are updated, after the cards are backed up.
+- when upgrading from an older version, the document library's `tasks/` and `Admin/` folders are renamed `Tasks/` and `Ember Workbench/`, and the paths on the task cards are updated, after the cards are backed up.
 
 The Update button under “Check for updates” in the workbench does the same. `ember upgrade --rules-only` updates only the rules and Skills without checking for a new program. Apart from that rename, the contents of tasks, materials and deliverables are never read or written.
 

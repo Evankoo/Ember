@@ -52,7 +52,7 @@ class LanguageTests(unittest.TestCase):
         workspace.initialize()
         self.assertEqual((workspace.language, workspace.docs.name), ("zh", "Ember文档"))
         self.assertNotIn("language", json.loads((workspace.path / "config/workspace.json").read_text()))
-        for folder in ("输入", "交付", "项目", "管理中心/整理记录"):
+        for folder in ("输入", "交付", "项目", "Ember工作台/整理记录"):
             self.assertTrue((workspace.docs / folder).is_dir(), folder)
         task = workspace.create_task({"title": "写方案", "project": "independent", "goal": "形成方案"})
         card = (workspace.docs / "任务卡/active" / f"{task['id']}.md").read_text()
@@ -63,7 +63,7 @@ class LanguageTests(unittest.TestCase):
         workspace = self.english()
         self.assertEqual(workspace.docs.name, "EmberDocs")
         self.assertEqual(json.loads((workspace.path / "config/workspace.json").read_text())["language"], "en")
-        for folder in ("Inputs", "Deliverables", "Projects", "Admin/Reviews", "Inbox"):
+        for folder in ("Inputs", "Deliverables", "Projects", "Ember Workbench/Reviews", "Inbox"):
             self.assertTrue((workspace.docs / folder).is_dir(), folder)
         workspace.create_project({"id": "site", "name": "Website", "kind": "project", "description": "A new website."})
         task = workspace.create_task({"title": "Write the homepage copy for the new website", "project": "site",

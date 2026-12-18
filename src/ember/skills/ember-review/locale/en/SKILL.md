@@ -1,6 +1,6 @@
 ---
 name: ember-review
-version: 1.2.0
+version: 1.3.0
 description: Review the tasks in this computer's Ember. Use it when the user clicks “Start review” in Review, says “do the weekly review”, or selects some tasks to review. It reads the review context, proposes promotion, closing, merge and split item by item, and saves a review report; after the user confirms items by number, it runs only the existing promote and complete APIs and reads back. It never merges, splits or deletes tasks. Continue daily work with ember.
 triggers: [weekly review, do the weekly review, start review, review again, review the selected tasks, review report, carry out the review suggestions]
 tools: [read_file, terminal, browser]
@@ -30,7 +30,7 @@ Asking about one task's progress or continuing daily work uses `ember`; creating
 ## References
 
 - The system folder's `AGENTS.md` (review and lifecycle rules) and `RESOLVER.md`.
-- The document library's `Admin/Reviews/`: saved review reports.
+- The document library's `Ember Workbench/Reviews/`: saved review reports.
 - APIs (while the workbench runs, use HTTP with the CSRF token from `/api/state` in the `X-Ember-Token` header):
   - Weekly review context: `build_weekly_context` / POST `/api/review/weekly-context`, unfinished tasks plus tasks updated in the last 7 days.
   - Selected-task context: `build_review_context` / POST `/api/review/context`, with `task_ids` for the selected tasks.

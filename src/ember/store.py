@@ -53,9 +53,9 @@ FORMAL = "交付/正式交付"
 TASK_DELIVERY = "交付"
 PROJECTS = "项目"
 INBOX = "Inbox"
-REPORTS = "管理中心/整理记录"
-VIEWS = "管理中心/运行状态/任务视图/workbench-views.json"
-INBOX_LEDGER = "管理中心/运行状态/Inbox标签/inbox-labels.json"
+REPORTS = "Ember工作台/整理记录"
+VIEWS = "Ember工作台/运行状态/任务视图/workbench-views.json"
+INBOX_LEDGER = "Ember工作台/运行状态/Inbox标签/inbox-labels.json"
 # Files dropped on the home page wait here, in the system directory, until a task registers them as inputs.
 STAGING = ".ember/home-staging"
 STAGING_LIMIT = 256 * 1024 * 1024
@@ -78,7 +78,7 @@ def preview_kind(path: Path) -> str:
 PROMPT_TITLE = "## 余烬 · Ember 共享任务提示"
 PROMPT_HEADINGS = ("任务", "上下文", "资料", "能做和不能做", "成功标准", "输出")
 WEEKLY_REVIEW_DAYS, WEEKLY_REVIEW_LIMIT = 7, 100
-PROMPT_PAGES = {"home": "首页任务入口", "task": "任务详情", "project": "项目页", "library": "资料浏览", "review": "任务检视"}
+PROMPT_PAGES = {"home": "首页任务入口", "task": "任务详情", "project": "项目页", "library": "资料浏览", "review": "任务整理"}
 _EN_PROMPT_HEADINGS = ("Task", "Context", "Materials", "What you may and may not do", "Success criteria", "Output")
 
 
@@ -316,10 +316,27 @@ class Workspace:
     def inputs_dir(self) -> str:
         return self._current(self.v.inputs, self.v.inputs_v026)
 
+    def _in_admin(self, path: str) -> str:
+        """A path inside the records folder, under 管理中心/ (Admin/) in a library not yet upgraded to 0.28.0."""
+        admin = self._current(self.v.admin, self.v.admin_v027)
+        return admin + path[len(self.v.admin):] if admin != self.v.admin and path.startswith(self.v.admin + "/") else path
+
+    @property
+    def reports_dir(self) -> str:
+        return self._in_admin(self.v.reports)
+
+    @property
+    def views_path(self) -> str:
+        return self._in_admin(self.v.views)
+
+    @property
+    def inbox_ledger_path(self) -> str:
+        return self._in_admin(self.v.inbox_ledger)
+
     @property
     def document_dirs(self) -> tuple:
         return (f"{self.tasks_dir}/active", f"{self.tasks_dir}/completed", self.inputs_dir, self.v.delivery,
-                self.v.projects, INBOX, self.v.reports)
+                self.v.projects, INBOX, self.reports_dir)
 
     @classmethod
     def _root(cls, value) -> Path:
@@ -731,7 +748,7 @@ class Workspace:
             raise WorkspaceError("任务不存在。", 404) from exc
 
     def _views(self) -> dict:
-        data = self._json(self.v.views, {"revision": 0, "important_task_ids": []})
+        data = self._json(self.views_path, {"revision": 0, "important_task_ids": []})
         if type(data.get("revision")) is not int or data["revision"] < 0 or not isinstance(data.get("important_task_ids"), list):
             raise WorkspaceError("任务呈现台账格式不合法。")
         if any(not isinstance(value, str) for value in data["important_task_ids"]):
@@ -742,7 +759,7 @@ class Workspace:
         return data
 
     def _inbox_ledger(self) -> dict:
-        data = self._json(self.v.inbox_ledger, {"revision": 0, "items": {}})
+        data = self._json(self.inbox_ledger_path, {"revision": 0, "items": {}})
         if type(data.get("revision")) is not int or data["revision"] < 0 or not isinstance(data.get("items"), dict):
             raise WorkspaceError("Inbox 台账格式不合法。")
         for value in data["items"].values():
@@ -775,8 +792,8 @@ class Workspace:
                 self._safe(name).mkdir(parents=True, exist_ok=True)
             defaults = {
                 "config/projects.json": {"projects": []},
-                self.v.views: {"revision": 0, "important_task_ids": []},
-                self.v.inbox_ledger: {"revision": 0, "items": {}},
+                self.views_path: {"revision": 0, "important_task_ids": []},
+                self.inbox_ledger_path: {"revision": 0, "items": {}},
             }
             for relative, value in defaults.items():
                 if not self._safe(relative).exists():
@@ -922,7 +939,7 @@ class Workspace:
                 inbox.append({"id": relative, "name": path.name, "relative_path": relative,
                               "label": inbox_ledger["items"].get(info["fingerprint"], {}).get("label", "未分类"), **info})
             reports = []
-            for path in _tree(self._safe(self.v.reports)):
+            for path in _tree(self._safe(self.reports_dir)):
                 if not path.is_file() or path.suffix != ".md" or not visible(path):
                     continue
                 relative = self._rel(path)
@@ -1564,7 +1581,7 @@ class Workspace:
                 selected = [value for value in selected if value != task_id]
             if selected != views["important_task_ids"]:
                 views = {**views, "revision": views["revision"] + 1, "important_task_ids": selected}
-                self._write_json(self.v.views, views)
+                self._write_json(self.views_path, views)
             return {"revision": views["revision"], "important": important}
 
     def set_project_order(self, payload: dict) -> dict:
@@ -1580,7 +1597,7 @@ class Workspace:
             self._revision(payload, views["revision"])
             if order != views.get("project_order"):
                 views = {**views, "revision": views["revision"] + 1, "project_order": order}
-                self._write_json(self.v.views, views)
+                self._write_json(self.views_path, views)
             return {"revision": views["revision"], "project_order": order}
 
     def _inbox_item(self, identifier: str) -> tuple[Path, dict]:
@@ -1602,7 +1619,7 @@ class Workspace:
             if ledger["items"].get(info["fingerprint"], {}).get("label", "未分类") != label:
                 ledger["items"][info["fingerprint"]] = {"label": label, "updated_at": _now()}
                 ledger["revision"] += 1
-                self._write_json(self.v.inbox_ledger, ledger)
+                self._write_json(self.inbox_ledger_path, ledger)
             return {"id": payload["id"], "label": label, "revision": ledger["revision"], "fingerprint": info["fingerprint"]}
 
     def _task_context(self, task: dict) -> str:
@@ -1740,7 +1757,7 @@ class Workspace:
             self._w("标着“久未更新”的任务逐项写“建议关闭”或“建议继续”，不能默认保持；delivery 任务没有任何交付文件、用户决定不做的，写“建议未交付关闭”。"),
             self._w("先读取系统目录的 `.agents/skills/ember-review/SKILL.md`，按它的步骤整理；旧工作区没有这个 Skill 时按本提示整理。") +
             self._w("输出简洁的任务判断、逐项建议和待确认问题；把整理报告用 `save_report`（工作台运行时 POST `/api/reports`）保存为 "
-                    "`mode: {mode}`、`task_ids` 为所涉任务，回读后请用户在任务检视的历史整理报告中查看。保留所有原始任务、输入、交付及执行日志；"
+                    "`mode: {mode}`、`task_ids` 为所涉任务，回读后请用户在任务整理的历史整理报告中查看。保留所有原始任务、输入、交付及执行日志；"
                     "其余动作等用户逐项明确授权后再执行。", mode=mode), language=self.language)
 
     def save_report(self, payload: dict) -> dict:
@@ -1759,7 +1776,7 @@ class Workspace:
             if any(value not in cards for value in identifiers):
                 raise WorkspaceError("报告关联任务不存在。", 404)
             stamp = _now()
-            relative = f"{self.v.reports}/report-{datetime.now(_ZONE).strftime('%Y%m%d-%H%M%S')}-{uuid4().hex[:8]}.md"
+            relative = f"{self.reports_dir}/report-{datetime.now(_ZONE).strftime('%Y%m%d-%H%M%S')}-{uuid4().hex[:8]}.md"
             metadata = {"title": title, "mode": mode, "date": stamp, "related_task_ids": identifiers}
             self._atomic_text(relative, _render_markdown(metadata, content), new=True)
             return {"id": relative, "title": title, "date": stamp, "mode": mode, "content": content, "related_task_ids": identifiers}

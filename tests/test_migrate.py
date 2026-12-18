@@ -19,7 +19,7 @@ def legacy_workspace(root: Path) -> Path:
     # The example keeps each delivery in 交付/<task_id>/; 0.10 split them into draft and formal folders.
     renames = {f"交付/{task}": f"delivery/{'formal' if task in FINAL_EXAMPLES else 'draft'}/{task}"
                for task in ("autumn-plan", "chenyu-line", "pricing-template", *FINAL_EXAMPLES)}
-    renames.update({"任务卡": "tasks", "输入": "inputs", "Inbox": "inbox", "管理中心/整理记录": "reports"})
+    renames.update({"任务卡": "tasks", "输入": "inputs", "Inbox": "inbox", "Ember工作台/整理记录": "reports"})
     for base in (source.path, source.docs):
         for path in base.rglob("*"):
             if not path.is_file():

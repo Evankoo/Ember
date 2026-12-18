@@ -29,6 +29,10 @@ class Vocabulary:
     # Names before 0.27.0. A library not yet upgraded keeps working with them; `ember upgrade` renames them.
     tasks_v026: str
     inputs_v026: str
+    # The folder the system keeps its own records in (reports, runtime state): Ember工作台 since 0.28.0,
+    # as in the private edition; 管理中心 (Admin) before. reports, views and inbox_ledger sit inside it.
+    admin: str
+    admin_v027: str
     draft: str
     formal: str
     # One folder per task, delivery/<task_id>/ since 0.25.1; whether it is draft or final is delivery.state on the card.
@@ -59,18 +63,18 @@ class Vocabulary:
 
 
 ZH = Vocabulary(
-    language="zh", documents_suffix="文档", tasks="任务卡", inputs="输入", tasks_v026="tasks", inputs_v026="任务资料", draft="交付/草稿", formal="交付/正式交付", delivery="交付", delivery_v025="交付/任务",
-    projects="项目", project_card="项目看板.md", reports="管理中心/整理记录",
-    views="管理中心/运行状态/任务视图/workbench-views.json",
-    inbox_ledger="管理中心/运行状态/Inbox标签/inbox-labels.json",
+    language="zh", documents_suffix="文档", tasks="任务卡", inputs="输入", tasks_v026="tasks", inputs_v026="任务资料", admin="Ember工作台", admin_v027="管理中心", draft="交付/草稿", formal="交付/正式交付", delivery="交付", delivery_v025="交付/任务",
+    projects="项目", project_card="项目看板.md", reports="Ember工作台/整理记录",
+    views="Ember工作台/运行状态/任务视图/workbench-views.json",
+    inbox_ledger="Ember工作台/运行状态/Inbox标签/inbox-labels.json",
     task_line_note="00_任务线说明.md", task_line_index="01_关联任务索引.md",
 )
 
 EN = Vocabulary(
-    language="en", documents_suffix="Docs", tasks="Tasks", inputs="Inputs", tasks_v026="tasks", inputs_v026="Inputs", draft="Deliverables/Drafts", formal="Deliverables/Final", delivery="Deliverables", delivery_v025="Deliverables/Tasks",
-    projects="Projects", project_card="Project.md", reports="Admin/Reviews",
-    views="Admin/Runtime/TaskViews/workbench-views.json",
-    inbox_ledger="Admin/Runtime/InboxLabels/inbox-labels.json",
+    language="en", documents_suffix="Docs", tasks="Tasks", inputs="Inputs", tasks_v026="tasks", inputs_v026="Inputs", admin="Ember Workbench", admin_v027="Admin", draft="Deliverables/Drafts", formal="Deliverables/Final", delivery="Deliverables", delivery_v025="Deliverables/Tasks",
+    projects="Projects", project_card="Project.md", reports="Ember Workbench/Reviews",
+    views="Ember Workbench/Runtime/TaskViews/workbench-views.json",
+    inbox_ledger="Ember Workbench/Runtime/InboxLabels/inbox-labels.json",
     task_line_note="00_Task-line.md", task_line_index="01_Related-tasks.md",
     title_limit=60, category_limit=40,
     words={

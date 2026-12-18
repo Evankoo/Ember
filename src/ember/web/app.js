@@ -179,7 +179,7 @@ const app = (() => {
     }
     const navMain = document.querySelector(".sidebar-nav-main");
     navMain.querySelector(".back-link")?.remove();
-    if (state.route === "task") navMain.insertAdjacentHTML("afterbegin", `<a class="back-link" href="#projects">← 返回项目视图</a>`);
+    if (state.route === "task") navMain.insertAdjacentHTML("afterbegin", `<a class="back-link" href="#projects">← 返回项目</a>`);
     for (const link of document.querySelectorAll("[data-project-nav]")) {
       const active = (state.route === "project" && link.dataset.projectNav === state.id) || (state.route === "task" && link.dataset.projectNav === task(state.id)?.project);
       link.classList.toggle("active", active);
@@ -357,7 +357,7 @@ const app = (() => {
   const projectsHooks = {
     setPriority: ({ taskId, important }) => mutate(`api/tasks/${encodeURIComponent(taskId)}/important`, { important, revision: data().revision }),
     saveOrder: order => mutate("api/projects/order", { order, revision: data().revision }),
-    saved: () => notice("已保存。任务内容与生命周期未改变。"),
+    saved: () => notice("已保存，任务状态没变。"),
     category: { read: () => ui.projectCategory, write: key => { ui.projectCategory = key; } },
     notify: (message, type) => notice(message, type === "error"),
   };
@@ -366,7 +366,7 @@ const app = (() => {
     main.className = "shell app-main project-view-page paper-management-page";
     let page;
     try { page = await api("api/pages/projects"); }
-    catch (error) { if (state.route === "projects") main.innerHTML = `<section class="panel load-error"><h1>项目视图读取失败</h1><p class="form-error">${esc(error.message)}</p></section>`; return; }
+    catch (error) { if (state.route === "projects") main.innerHTML = `<section class="panel load-error"><h1>项目读取失败</h1><p class="form-error">${esc(error.message)}</p></section>`; return; }
     if (state.route !== "projects") return;
     state.projects?.destroy();
     main.innerHTML = page.html;
@@ -380,7 +380,7 @@ const app = (() => {
   async function renderProject() {
     const p = project(state.id), id = state.id;
     main.className = `shell app-main project-workspace-page paper-management-page`;
-    if (!p) { main.innerHTML = `<section class="panel project-intro-card"><h1>找不到项目</h1><p>该项目不在当前工作区。</p><a href="#projects">返回项目视图</a></section>`; return; }
+    if (!p) { main.innerHTML = `<section class="panel project-intro-card"><h1>找不到项目</h1><p>该项目不在当前工作区。</p><a href="#projects">返回项目</a></section>`; return; }
     let page;
     try { page = await api(`api/pages/project?id=${encodeURIComponent(id)}`); }
     catch (error) { if (state.route === "project" && state.id === id) main.innerHTML = `<section class="panel load-error"><h1>项目页读取失败</h1><p class="form-error">${esc(error.message)}</p></section>`; return; }
@@ -412,7 +412,7 @@ const app = (() => {
   const outputsOf = t => t ? data().files.filter(f => (t.outputs || []).includes(f.id)) : [];
   const deliveryOf = t => outputsOf(t)[0]?.kind || (t?.artifact_mode === "delivery" ? "draft" : "");
   const outputAt = (taskId, path) => outputsOf(task(taskId)).find(f => folderOf(f) === path);
-  const fileActions = (item, input) => `<button class="button" type="button" data-action="reveal" data-id="${esc(item.id)}" data-mode="reveal">Finder 中显示</button><button class="button" type="button" data-action="reveal" data-id="${esc(item.id)}" data-mode="open">系统应用打开</button>${input ? "" : `<button class="button" type="button" data-action="download" data-id="${esc(item.id)}">下载到本机</button>`}`;
+  const fileActions = (item, input) => `<button class="button" type="button" data-action="reveal" data-id="${esc(item.id)}" data-mode="reveal">在 Finder 中显示</button><button class="button" type="button" data-action="reveal" data-id="${esc(item.id)}" data-mode="open">用默认应用打开</button>${input ? "" : `<button class="button" type="button" data-action="download" data-id="${esc(item.id)}">下载到本机</button>`}`;
   const taskMaterials = {
     // One directory level of a task's delivery files, or all of them when flat.
     async directory({ task: taskId, path = "", flat }) {
@@ -522,7 +522,7 @@ const app = (() => {
     main.className = "shell app-main library-page paper-management-page";
     let page;
     try { page = await api("api/pages/library"); }
-    catch (error) { if (state.route === "library") main.innerHTML = `<section class="panel load-error"><h1>资料浏览读取失败</h1><p class="form-error">${esc(error.message)}</p></section>`; return; }
+    catch (error) { if (state.route === "library") main.innerHTML = `<section class="panel load-error"><h1>资料读取失败</h1><p class="form-error">${esc(error.message)}</p></section>`; return; }
     if (state.route !== "library") return;
     state.library?.destroy();
     main.innerHTML = page.html;
@@ -545,7 +545,7 @@ const app = (() => {
     main.className = "shell app-main organization-page paper-management-page";
     let page;
     try { page = await api("api/pages/review"); }
-    catch (error) { if (state.route === "review") main.innerHTML = `<section class="panel load-error"><h1>任务检视读取失败</h1><p class="form-error">${esc(error.message)}</p></section>`; return; }
+    catch (error) { if (state.route === "review") main.innerHTML = `<section class="panel load-error"><h1>任务整理读取失败</h1><p class="form-error">${esc(error.message)}</p></section>`; return; }
     if (state.route !== "review") return;
     state.review?.destroy();
     main.innerHTML = page.html;
@@ -554,7 +554,7 @@ const app = (() => {
 
 
   /* ---------- 设置 ---------- */
-  /* The shell, Skills module and 执行环境 are rendered on the server with the full workbench's template
+  /* The shell, Skills module and AI 工具 are rendered on the server with the full workbench's template
      (ember_ui/pages/settings.py); the editor is ember_ui/executor-settings.js, and finding, checking and
      saving go through this package's JSON API with the revision the page was rendered from. */
   async function renderSettings() {
@@ -645,7 +645,7 @@ const app = (() => {
           const isReference = payload.kind === "reference";
           const path = `api/tasks/${encodeURIComponent(form.dataset.id)}/${isReference ? "references" : "materials"}`;
           const material = isReference ? { path: payload.reference_path, purpose: payload.purpose } : { kind: payload.kind, name: payload.name, content: payload.content, ...(payload.purpose ? { purpose: payload.purpose } : {}) };
-          await mutate(path, material); closeDialog(); notice(isReference ? "资料引用已登记，来源文件保持原位。" : "文本资料已保存，原有文件保留。"); break;
+          await mutate(path, material); closeDialog(); notice(isReference ? "已引用原文件，文件留在原处。" : "文本资料已保存，原有文件保留。"); break;
         }
         case "complete": await mutate(`api/tasks/${encodeURIComponent(form.dataset.id)}/complete`, { confirmation: fields.has("confirmation") }); closeDialog(); notice("任务已完成，任务记录与资料已保留。"); break;
         case "promote": await mutate(`api/tasks/${encodeURIComponent(form.dataset.id)}/promote`, { confirmation: fields.has("confirmation") }); closeDialog(); notice("成果已确认，任务已完成。"); break;
@@ -682,10 +682,10 @@ const app = (() => {
     button.dataset.busy = "true"; button.disabled = true; button.setAttribute("aria-busy", "true");
     try {
       switch (button.dataset.action) {
-        case "reveal": { const opened = await api("api/reveal", { id, mode: button.dataset.mode }); notice(button.dataset.mode === "open" ? `已用系统应用打开 ${opened.opened}。` : `已在 Finder 中显示 ${opened.opened}。`); break; }
+        case "reveal": { const opened = await api("api/reveal", { id, mode: button.dataset.mode }); notice(button.dataset.mode === "open" ? `已用默认应用打开 ${opened.opened}。` : `已在 Finder 中显示 ${opened.opened}。`); break; }
         case "reveal-folder": await api("api/reveal", { task_id: id, folder: button.dataset.folder }); notice("已打开文件夹。"); break;
         case "reveal-location": await api("api/reveal", { project: id, location: button.dataset.location }); notice("已打开目录。"); break;
-        case "important": await mutate(`api/tasks/${encodeURIComponent(id)}/important`, { important: !task(id).important, revision: data().revision }); notice("重点状态已保存。任务内容与生命周期未改变。"); break;
+        case "important": await mutate(`api/tasks/${encodeURIComponent(id)}/important`, { important: !task(id).important, revision: data().revision }); notice("重点状态已保存，任务状态没变。"); break;
         case "health-check": {
           const health = await api("api/health");
           const result = document.getElementById("health-result"), check = document.getElementById("health-check-button").outerHTML;

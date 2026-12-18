@@ -75,7 +75,7 @@ def card(spec: dict) -> str:
         extra, heading, tail = "", f'<h2>{link}</h2><span class="project-status {_esc(spec.get("status_key", ""))}">{html.escape(spec.get("status_label", ""))}</span>', ""
     return (f'<article class="project-view-card{extra}" draggable="false" data-project-card="{_esc(slug)}" data-project-title="{_esc(title)}" data-work-category="{_esc(spec.get("category", ""))}"{tail}>'
             f'<div class="project-info"><div class="card-head">{heading}</div>'
-            f'<div class="project-focus"><div class="focus-label">当前主线</div><div class="focus-text"{focus_title}>{focus}</div></div>'
+            f'<div class="project-focus"><div class="focus-label">当前重点</div><div class="focus-text"{focus_title}>{focus}</div></div>'
             f'<div class="project-metrics"><div class="project-recent-stats"><div>{stats}</div>{lines}</div><div class="project-center-meta"><span>{html.escape(spec.get("note", ""))}</span></div></div>'
             f'<div class="card-actions">{actions}</div></div>'
             f'<div class="project-view-board" aria-label="{_esc(spec.get("board_label", "项目任务看板"))}">{board}</div></article>')
@@ -92,7 +92,7 @@ def render(page: dict) -> str:
     return f'''<header class="project-view-page-head">
       <h1>项目视图</h1><p>{counts.get("projects", 0)} 个项目 · {counts.get("active", 0)} 项进行中 · {counts.get("attention", 0)} 个需要关注</p>{page.get("head_actions_html", "")}
     </header><nav class="chips project-category-filters" aria-label="工作分类">{filters}</nav>
-    <p class="library-empty" id="projectCategoryEmpty" role="status" aria-live="polite" hidden>{page.get("empty_html", "该分类尚未登记项目。")}</p>
+    <p class="library-empty" id="projectCategoryEmpty" role="status" aria-live="polite" hidden>{page.get("empty_html", "这个分类下还没有项目。")}</p>
     <section class="project-view-grid" aria-label="项目概览"{csrf}>
       {cards}
     </section>'''

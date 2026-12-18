@@ -124,7 +124,7 @@ def input_panel(inputs: list[dict]) -> str:
             name = f'<span class="task-input-name">{html.escape(item["name"])}</span>'
         action = control(item["control"]) if item.get("control") else ""
         rows.append(f'<div class="task-input-row"><span class="task-input-icon">↳</span><div class="task-input-copy">{name}<span>{html.escape(item["meta"])}</span></div>{action}</div>')
-    empty = '<div class="task-input-empty">当前任务没有登记输入资料。</div>'
+    empty = '<div class="task-input-empty">这项任务还没有输入资料。</div>'
     return (
         '<section class="task-input-panel task-file-pane" id="taskInputPanel" role="tabpanel" aria-labelledby="taskInputTab" hidden>'
         f'<div class="task-input-list">{"".join(rows) if rows else empty}</div></section>'

@@ -21,7 +21,7 @@ The folder holding this file is Ember's **system folder** on this computer (defa
 | User deliverables (draft and final) | document library Deliverables/<task_id>/, stage in the card's delivery.state |
 | Older tasks' drafts and finals | document library Deliverables/Drafts/<task_id>/, Deliverables/Final/<task_id>/ (read-only compatibility) |
 | Unsorted material | document library Inbox/ |
-| Review reports | document library Admin/Reviews/ |
-| Current-focus and Inbox label ledgers | document library Admin/Runtime/ |
+| Review reports | document library Ember Workbench/Reviews/ |
+| Current-focus and Inbox label ledgers | document library Ember Workbench/Runtime/ |
 
 Task cards, material IDs, `delivery.folder` and `inputs.folder` are all relative to the document library. Other folders are never scanned automatically, and unknown locations are never used as a data fallback. Rules are maintained only in AGENTS.md; the location table does not change any lifecycle.

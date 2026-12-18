@@ -1,7 +1,7 @@
 ---
 name: ember-init
-version: 4.6.0
-description: Guides the first installation of Ember one question at a time, in English. The language has already been chosen (English, which cannot be changed later). Welcomes the user and explains the fixed system folder ~/Ember and document library ~/EmberDocs, shows the basic folders; registers the user's current AI tool as the default executor and installs the daily Skill, asks whether the workbench should start automatically at login, and actually uses it to turn this conversation into the first task card; after the user confirms in the workbench, creates a simple practice project with the project Skill, and after final confirmation removes this library's one-time init guide. Never resets, migrates or upgrades an existing workspace.
+version: 4.7.0
+description: Guides the first installation of Ember one question at a time, in English. The language has already been chosen (English, which cannot be changed later). Welcomes the user and explains the fixed system folder ~/Ember and document library ~/EmberDocs, shows the basic folders; registers the user's current AI tool as the default AI tool and installs the daily Skill, asks whether the workbench should start automatically at login, and actually uses it to turn this conversation into the first task card; after the user confirms in the workbench, creates a simple practice project with the project Skill, and after final confirmation removes this library's one-time init guide. Never resets, migrates or upgrades an existing workspace.
 triggers: [install Ember, set up Ember, install the open-source Ember, create a new workspace, first use of Ember]
 tools: [read_file, terminal, browser]
 mutating: true
@@ -14,13 +14,13 @@ writes_pages: false
 
 The user chose **English** as the workspace language in the first question of this guide. Do not ask again. Every reply from now on is in English, the installer runs with `--language en`, and the document library is `~/EmberDocs`. The language is locked once the installer creates the folders and cannot be changed by reinstalling or editing configuration. If the user changes their mind before the folders exist, go back to the Chinese `ember-init/SKILL.md` and follow it instead.
 
-The input is the first-installation scope, program folder, data folder, name and mode the user confirmed. The installation stage produces a separate application environment, a new document library, the Ember system project, five bundled Skills and a real installation record in the program folder, **and creates no task card at this point**. After the executor is configured, the daily `ember` Skill uses the ordinary task API to turn the current conversation into the first real task card; it belongs to this computer's Ember system project. Finally, after the user confirms completion, close that card and remove this library's `ember-init` in a controlled way, keeping the other bundled Skills and all projects, tasks and materials.
+The input is the first-installation scope, program folder, data folder, name and mode the user confirmed. The installation stage produces a separate application environment, a new document library, the Ember system project, five bundled Skills and a real installation record in the program folder, **and creates no task card at this point**. After the AI tool is configured, the daily `ember` Skill uses the ordinary task API to turn the current conversation into the first real task card; it belongs to this computer's Ember system project. Finally, after the user confirms completion, close that card and remove this library's `ember-init` in a controlled way, keeping the other bundled Skills and all projects, tasks and materials.
 
 At every stage briefly say “what is happening, what was verified, what comes next” instead of dumping a list of commands. Reuse what is already confirmed in this conversation and ask only for key missing items that affect the result, one at a time; an installation into new folders that is already authorized does not ask for permission again. The defaults are the name Ember, port 8783 and the empty business mode. First explain what the user will see and needs to answer; the AI runs the technical commands. The installation record, the first card and the practice project happen in that order, and teaching steps are never completed early on the user's behalf.
 
 **Invoking this guide starts it.** The website's installation prompt is this Skill's entry. Read this file and the installer from the official release package and start right away in the current conversation, without asking the user to send an “activate Skill” message. “Activate” means the current AI reads and follows this flow; the program and Skill files never start an AI conversation on their own. The initial package carries the three Skills `ember-init`, `ember` and `ember-project`, the program wheel carries all five bundled Skills, and they are copied into the document library when it is created; a new user never has to look for another init Skill. If the tool cannot read files or run local commands, say clearly which capability is missing, and never claim to have installed or activated anything.
 
-When talking to the user, always call it the “document library”, and the first time explain that it is the “workspace” in commands. Do not make a new user understand virtual environments, ports, executors or models first; the AI checks those. After installation, always go on to show the real folders and wait for feedback; never end with “installed, now call the init Skill yourself”.
+When talking to the user, always call it the “document library”, and the first time explain that it is the “workspace” in commands. Do not make a new user understand virtual environments, ports, AI tools or models first; the AI checks those. After installation, always go on to show the real folders and wait for feedback; never end with “installed, now call the init Skill yourself”.
 
 After the installer finishes, the empty business mode has one system project and zero tasks; the example mode has three projects and eight example tasks. After the daily Skill creates the card there is one real task, or nine. When the user later confirms a practice project in the lesson, one more really registered project, clearly marked as practice, is added; it is not generated business data. Technical tests always run in a separate workspace; after success only the test folders the script created are removed, and on failure they are kept. Passing the tests does not mean the user accepts the result, and nothing is formally delivered or completed automatically.
 
@@ -36,7 +36,7 @@ After the installer finishes, the empty business mode has one system project and
 - After installation read the workspace's `AGENTS.md`, `SOUL.md`, `MEMORY.md`, `RESOLVER.md`, `skills/RESOLVER.md` and `templates/task-card.md`; the system-level AGENTS.md is the source of the rules.
 - The only text of the five bundled Skills is in `ember-init`, `ember`, `ember-project`, `ember-review` and `ember-skill-authoring` under `.agents/skills/`, registered by `skills/manifest.json` and the Resolver.
 - The first business project uses `ember-project` and daily tasks go to `ember`; do not copy a private system's project rules.
-- Executor registration uses the program's `ember.executors.ExecutorRegistry` or the workbench HTTP API of the same name; fields and behavior are in the repository's `docs/api.md`. Never edit the local software JSON directly.
+- AI tool registration uses the program's `ember.executors.ExecutorRegistry` or the workbench HTTP API of the same name; fields and behavior are in the repository's `docs/api.md`. Never edit the local software JSON directly.
 
 ## Phases
 
@@ -66,13 +66,13 @@ If there is already explicit authorization for the same scope, just do it. The e
 
 ### 3. Install the separate environment
 
-Use the real interpreter and paths, without guessing the executor or model:
+Use the real interpreter and paths, without guessing the AI tool or model:
 
 ```text
 <real Python> <Skill folder>/scripts/bootstrap.py --language en --mode empty|example --name <name> --port 8783 --executor <actual calling tool>
 ```
 
-The actual calling tool can be opencode, codex, claude-code, workbuddy, qianwen-office, doubao-work and so on; when unknown use manual, never a model name. The standalone initial package contains the three Skill folders `ember-init`, `ember` and `ember-project`, and init contains `assets/ember-0.27.0-py3-none-any.whl`; without the wheel it is taken from `ember-init-0.27.0.zip` at the fixed v0.27.0 address. For development you can pass `--source`. The PyYAML dependency still needs the network or a cache; never claim it is fully offline.
+The actual calling tool can be opencode, codex, claude-code, workbuddy, qianwen-office, doubao-work and so on; when unknown use manual, never a model name. The standalone initial package contains the three Skill folders `ember-init`, `ember` and `ember-project`, and init contains `assets/ember-0.28.0-py3-none-any.whl`; without the wheel it is taken from `ember-init-0.28.0.zip` at the fixed v0.28.0 address. For development you can pass `--source`. The PyYAML dependency still needs the network or a cache; never claim it is fully offline.
 
 ### 4. Save the installation record and keep the task list empty
 
@@ -92,7 +92,7 @@ Check the workspace rules, task template, the five bundled Skills' text, version
   Inputs/                task input materials
   Deliverables/    one deliverables folder per task; the card says draft or final
   Inbox/                 materials collected for now
-  Admin/                 review reports and workbench state
+  Ember Workbench/       review reports and workbench state
 ```
 
 Also explain that the system rules, the bundled Skills (`.agents/skills/`), version routes (`skills/`) and the program (`app/`) are all in `<user folder>/Ember`, and the document library holds only the folders above. Give a clickable document library path; when the current tool can browse files, show that folder, without starting VS Code or other software automatically. Explain that empty basic folders are normal and task subfolders are created only when real materials or results appear.
@@ -109,13 +109,13 @@ The installer has already checked the real document library, then tested project
 
 ### 7. Set up the current AI tool and install the daily Skill
 
-Prefer the AI tool already used in this session. The executor is the AI software the user chooses; it is already holding this conversation, so it usually needs no installation. Keep three things apart: the installer's `--executor` only records the tool name; the default executor registration decides which software the workbench opens later; the global daily Skill lets that tool find the document library and work on tasks. None of them replaces another.
+Prefer the AI tool already used in this session. The AI tool here is the AI software the user chooses; it is already holding this conversation, so it usually needs no installation. Keep three things apart: the installer's `--executor` only records the tool name; the default AI tool registration decides which software the workbench opens later; the global daily Skill lets that tool find the document library and work on tasks. None of them replaces another.
 
 Identify the current tool from the host context or the user's confirmed choice, and check its real app / command path with read-only discovery. Never guess the current tool from a model name, the first PATH entry or “some software was found”; desktop apps, CLIs and editor extensions are different things. When the identity or path is unclear, ask for one missing item at a time. If the current tool is unavailable or does not support global Skills, say so truthfully and offer to continue by reading the Skill in the document library explicitly, without silently installing other software.
 
 Show the user the tool name and software path you found and where the daily Skill will be installed, and say:
 
-> Next, I suggest making `<AI tool>`, which you are using now, Ember's default executor, and installing the daily task Skill it uses. To switch tools later, go to “Settings → Execution environment → Change configuration” in the workbench. Shall I set it up this way?
+> Next, I suggest making `<AI tool>`, which you are using now, Ember's default AI tool, and installing the daily task Skill it uses. To switch tools later, go to “Settings → AI tools → Change configuration” in the workbench. Shall I set it up this way?
 
 This confirmation covers the software registration and Skill installation shown; with authorization for the same scope already given, just do it. Do not ask the user to run commands by hand. Keep the existing software list; if a different default exists, explain the difference between the old and new default first and save as the user chooses.
 
@@ -126,7 +126,7 @@ Order of work:
 3. **Install the global daily Skill.** Confirm the user-level Skills folder by the current tool's real discovery rules (for example Claude Code `~/.claude/skills`, Codex `~/.agents/skills`, OpenCode `~/.config/opencode/skills`) and run `<program Python> -m ember install-skill --target <folder>`. Read back `SKILL.md` under the returned `path` (that is `<folder>/ember/SKILL.md`) and its version; in this English workspace it is the English daily Skill. `unchanged` means the same version and `upgraded` an upgrade from an official earlier version; a locally changed copy stops and is not overwritten. The installation folder is remembered, so after upgrading the program, running `install-skill` without arguments updates these targets. The init and project Skills are already in the document library and the daily Skill routes to them, so they need no global installation. Continue once the current AI has explicitly read the new daily Skill; never claim the client hot-loaded it just because copying succeeded.
 4. **Verify the lookup.** Outside the document library, run `-m ember where` and `-m ember check` with the program Python to confirm the default library is this one. If the user chose to keep another default library, name this library explicitly from now on and say truthfully that automatic lookup still points to the old one.
 
-The Settings entry you mention only changes the default executor; the Skills section in Settings currently shows registration and versions, so never claim it has a button to install global client Skills. The installation needs no MCP and does not change software accounts, permissions or model settings.
+The Settings entry you mention only changes the default AI tool; the Skills section in Settings currently shows registration and versions, so never claim it has a button to install global client Skills. The installation needs no MCP and does not change software accounts, permissions or model settings.
 
 ### 8. Ask whether the workbench should start automatically at login
 
@@ -178,7 +178,7 @@ Check for duplicates read-only and show the plan first, then get the user's conf
 
 ### 11. The user confirms completion; remove the one-time guide
 
-First read back the task card, the practice project and the actual software configuration, and confirm nothing is unresolved. Show the three things actually done this time: the current AI tool is set up, the first task card is saved and the practice project is created, and say whether the workbench starts automatically at login; if the user explicitly skipped the project or something failed, say so truthfully and never claim everything is done. Tell the user that tools are switched later in “Settings → Execution environment → Change configuration”, daily work uses `ember`, and creating projects uses `ember-project`.
+First read back the task card, the practice project and the actual software configuration, and confirm nothing is unresolved. Show the three things actually done this time: the current AI tool is set up, the first task card is saved and the practice project is created, and say whether the workbench starts automatically at login; if the user explicitly skipped the project or something failed, say so truthfully and never claim everything is done. Tell the user that tools are switched later in “Settings → AI tools → Change configuration”, daily work uses `ember`, and creating projects uses `ember-project`.
 
 Finally ask only one clear question:
 
@@ -198,18 +198,18 @@ When the same program version only creates a new library, a separate installatio
 
 ## Output Format
 
-A short English summary per stage: the actual program / document library folders, the default executor and where to change it later, the installation and actual use of the global daily Skill, whether the workbench starts automatically at login and its actual state, the link to the first real task card and the user's feedback, the practice project link or the fact that it was skipped, the installation record, the technical checks and the running service, and the final confirmation and whether the guide was actually removed. When the task is not accepted yet, say so, and never equate a successful program installation with completing the whole first use.
+A short English summary per stage: the actual program / document library folders, the default AI tool and where to change it later, the installation and actual use of the global daily Skill, whether the workbench starts automatically at login and its actual state, the link to the first real task card and the user's feedback, the practice project link or the fact that it was skipped, the installation record, the technical checks and the running service, and the final confirmation and whether the guide was actually removed. When the task is not accepted yet, say so, and never equate a successful program installation with completing the whole first use.
 
 ## Anti-Patterns
 
 - Do not overwrite, reset or migrate an existing workspace, and never delete failure evidence or user files.
 - Do not leave simulated test tasks in the real empty business workspace, and do not create fictional business projects automatically.
 - Do not use a private Ember, NAS, real historical tasks or authentication configuration as a template.
-- Do not reinstall AI software already in use, guess the default executor or silently switch to other software; register and install the daily Skill only as explicitly chosen this time. Do not configure plugins, MCP, credentials, mail or public listening; starting automatically at login is installed only with `ember service install` after the user explicitly agrees, never with a login item you write yourself; never run AI automatically or overwrite a changed Skill.
+- Do not reinstall AI software already in use, guess the default AI tool or silently switch to other software; register and install the daily Skill only as explicitly chosen this time. Do not configure plugins, MCP, credentials, mail or public listening; starting automatically at login is installed only with `ember service install` after the user explicitly agrees, never with a login item you write yourself; never run AI automatically or overwrite a changed Skill.
 - Do not replace manual acceptance with passing tests, and never create placeholder deliverables or deliver or complete tasks on the user's behalf.
 - Do not restore the retired archive module, and never treat authorization to install as authorization for any project creation or material migration.
 - Do not call copying Skill files starting an AI conversation automatically; never make a new user send an activation command again, fire a series of questions at once, or skip showing the document library before creating business projects.
-- Do not create the first card before configuring the executor, and never present a card created in advance by a script as the daily Skill's first card test.
+- Do not create the first card before configuring the AI tool, and never present a card created in advance by a script as the daily Skill's first card test.
 - Do not remove the guide before the final explicit confirmation, and never delete the program source, global Skills, the practice project, tasks, inputs or installation records; never describe a failed cleanup as a success.
 - Do not take an existing file, a usable path or passing program tests as the daily Skill having actually run; never skip the user's check of the task card, or treat the practice project as default fictional business or delete it automatically after verification.
 - Do not change the workspace language after the folders exist, or answer in Chinese in this English installation.

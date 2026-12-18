@@ -291,7 +291,7 @@ class StoreTests(unittest.TestCase):
         self.assertEqual(self.store.snapshot()["project_order"], order)
 
     def test_system_files_stay_out_of_the_document_library(self):
-        self.assertEqual(sorted(item.name for item in self.docs.iterdir()), ["Inbox", "交付", "任务卡", "管理中心", "输入", "项目"])
+        self.assertEqual(sorted(item.name for item in self.docs.iterdir()), ["Ember工作台", "Inbox", "交付", "任务卡", "输入", "项目"])
         for name in ("AGENTS.md", "config", "skills", "templates", ".agents"):
             self.assertTrue((self.root / name).exists())
             self.assertFalse((self.docs / name).exists())

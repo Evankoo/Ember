@@ -142,7 +142,7 @@ class SettingsBrowserTests(unittest.TestCase):
             expect(self.page.locator(".toast.show")).to_have_text("请先描述本轮要求")
             self.assertFalse(self.page.locator("#homeConfirmDialog").evaluate("node => node.open"))
         self.page.locator("#homeCommandInput").fill("整理活动资料")
-        expect(self.page.locator("#homeIntentHint")).to_contain_text("前往任务检视")
+        expect(self.page.locator("#homeIntentHint")).to_contain_text("前往任务整理")
         self.page.locator("#homeConfirmOpen").click()
         self.page.locator("#homePromptState.ready").wait_for()
         expect(self.page.locator("#homeTaskInput")).to_have_value("整理活动资料")
@@ -193,7 +193,7 @@ class SettingsBrowserTests(unittest.TestCase):
     def test_task_page_previews_files_and_opens_the_drawer_when_narrow(self):
         self.page.goto(self.base + "/#task/autumn-plan")
         expect(self.page.locator("#taskFilePreviewTitle")).to_have_text("秋季内容方案V0.2草稿.md")
-        expect(self.page.locator("#taskFilePreviewActions")).to_contain_text("Finder 中显示")
+        expect(self.page.locator("#taskFilePreviewActions")).to_contain_text("在 Finder 中显示")
         expect(self.page.locator("#taskDeliveryCount")).to_contain_text("个文件")
         self.page.locator("#taskDeliveryFiles [data-task-file-check]").first.check()
         expect(self.page.locator("#taskFileSelectionStatus")).to_have_text("已选 1 个文件")
@@ -256,7 +256,7 @@ class SettingsBrowserTests(unittest.TestCase):
         expect(self.page.locator("#executionConfirmScope")).to_have_text("所选资料 1 项")
         self.page.keyboard.press("Escape")
         self.page.locator("#libraryMaterialList [data-material-preview]").first.click()
-        expect(self.page.locator("#libraryPreviewActions")).to_contain_text("Finder 中显示")
+        expect(self.page.locator("#libraryPreviewActions")).to_contain_text("在 Finder 中显示")
         expect(self.page.locator("#libraryMaterialPreview .article")).to_be_visible()
         self.page.locator('[data-library-kind="input"]').click()
         expect(self.page.locator("#libraryMaterialHeading")).to_have_text("输入资料")
@@ -281,7 +281,7 @@ class SettingsBrowserTests(unittest.TestCase):
         expect(self.page.locator("#organizeTaskCount")).to_have_text("已选 2 项")
         self.page.locator(".review-organize-trigger").click()
         expect(self.page.locator("#executionConfirmScope")).to_have_text("所选任务 2 项")
-        expect(self.page.locator("#executionConfirmFixed")).to_contain_text("任务检视")
+        expect(self.page.locator("#executionConfirmFixed")).to_contain_text("任务整理")
         self.page.keyboard.press("Escape")
         self.page.locator("[data-organization-report]").first.click()
         expect(self.page.locator("#organizationReportPreviewBody")).not_to_be_empty()
@@ -406,7 +406,7 @@ class SettingsBrowserTests(unittest.TestCase):
         expect(cards).to_have_attribute("data-project-card", "studio")
         # Leave and come back; wait for each page so the filter is checked on a freshly rendered view.
         self.page.goto(self.base + "/#review")
-        expect(self.page.locator("#main-content h1")).to_have_text("任务检视")
+        expect(self.page.locator("#main-content h1")).to_have_text("任务整理")
         self.page.goto(self.base + "/#projects")
         expect(self.page.locator("#main-content h1")).to_have_text("项目视图")
         expect(cards).to_have_count(1)
@@ -437,7 +437,7 @@ class SettingsBrowserTests(unittest.TestCase):
         self.page.mouse.move(top["x"] + 40, top["y"] + 10, steps=8)
         self.page.mouse.up()
         expected = [before[1], before[0], *before[2:]]
-        expect(self.page.get_by_text("已保存。任务内容与生命周期未改变。")).to_be_visible()
+        expect(self.page.get_by_text("已保存，任务状态没变。")).to_be_visible()
         self.assertEqual(self.workspace.snapshot()["project_order"], expected)
         self.page.reload()
         expect(self.page.locator(".project-view-grid [data-project-card]").first).to_have_attribute("data-project-card", expected[0])
@@ -492,7 +492,7 @@ class SettingsBrowserTests(unittest.TestCase):
         self.assertEqual(self.errors, [])
 
     def test_five_public_pages_and_retired_archive_route_on_desktop_and_mobile(self):
-        routes = {'home': '想让 AI 帮你做什么', 'projects': '项目视图', 'review': '任务检视', 'library': '资料浏览', 'settings': '设置'}
+        routes = {'home': '想让 AI 帮你做什么', 'projects': '项目视图', 'review': '任务整理', 'library': '资料浏览', 'settings': '设置'}
         for width in (1440, 1024, 390):
             self.page.set_viewport_size({'width': width, 'height': 1000})
             for route, title in routes.items():
