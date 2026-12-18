@@ -38,16 +38,16 @@ inputs:
     added_at: '2026-05-10 12:00:00+08:00'
   folder: Inputs/may-plan
 outputs:
-- Deliverables/Final/may-plan/May-content-plan-V1.0.md
+- Deliverables/may-plan/May-content-plan-V1.0.md
 delivery:
   state: final
-  folder: Deliverables/Final/may-plan
+  folder: Deliverables/may-plan
 ---
 # May content plan
 
 ## Quick Navigation
 
-- [Open task folder](<../../Deliverables/Final/may-plan/>)
+- [Open task folder](<../../Deliverables/may-plan/>)
 
 
 ## Goal

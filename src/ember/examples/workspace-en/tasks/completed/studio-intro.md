@@ -13,16 +13,16 @@ skills_used:
 - ember
 artifact_mode: delivery
 outputs:
-- Deliverables/Final/studio-intro/Studio-services-V1.0.md
+- Deliverables/studio-intro/Studio-services-V1.0.md
 delivery:
   state: final
-  folder: Deliverables/Final/studio-intro
+  folder: Deliverables/studio-intro
 ---
 # Studio services intro
 
 ## Quick Navigation
 
-- [Open task folder](<../../Deliverables/Final/studio-intro/>)
+- [Open task folder](<../../Deliverables/studio-intro/>)
 
 
 ## Goal

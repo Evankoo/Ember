@@ -171,7 +171,7 @@ class SettingsBrowserTests(unittest.TestCase):
             run.return_value.returncode = 0
             self.page.get_by_role("button", name="打开交付文件夹", exact=True).click()
             expect(self.page.locator(".toast.show")).to_have_text("已打开文件夹。")
-            self.assertEqual(Path(run.call_args.args[0][-1]), self.workspace.docs / "交付/草稿/autumn-plan")
+            self.assertEqual(Path(run.call_args.args[0][-1]), self.workspace.docs / "交付/autumn-plan")
         self.assert_untouched()
 
     def test_confirmation_execution_key_stays_compact_beside_the_executor_name(self):

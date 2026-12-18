@@ -8,13 +8,18 @@ from ember.migrate import legacy_path, migrate_layout
 from ember.store import Workspace, WorkspaceError
 
 
+FINAL_EXAMPLES = ("may-plan", "studio-intro")
+
+
 def legacy_workspace(root: Path) -> Path:
     """Rebuild the 0.10 single-folder layout of the bundled example from a new one."""
     source = Workspace(root / "source")
     source.initialize(example=True)
     old = root / "old"
-    renames = {"交付/草稿": "delivery/draft", "交付/正式交付": "delivery/formal", "任务资料": "inputs",
-               "Inbox": "inbox", "管理中心/整理记录": "reports"}
+    # The example keeps each delivery in 交付/<task_id>/; 0.10 split them into draft and formal folders.
+    renames = {f"交付/{task}": f"delivery/{'formal' if task in FINAL_EXAMPLES else 'draft'}/{task}"
+               for task in ("autumn-plan", "chenyu-line", "pricing-template", *FINAL_EXAMPLES)}
+    renames.update({"任务资料": "inputs", "Inbox": "inbox", "管理中心/整理记录": "reports"})
     for base in (source.path, source.docs):
         for path in base.rglob("*"):
             if not path.is_file():
@@ -33,7 +38,9 @@ def legacy_workspace(root: Path) -> Path:
             if relative.startswith("tasks/"):
                 decoded = text.decode()
                 for new, previous in renames.items():
-                    decoded = decoded.replace(new + "/", previous + "/")
+                    # A card names its delivery folder without a trailing slash.
+                    decoded = decoded.replace(new if new.startswith("交付/") else new + "/",
+                                              previous if new.startswith("交付/") else previous + "/")
                 text = decoded.encode()
             target = old / relative
             target.parent.mkdir(parents=True, exist_ok=True)

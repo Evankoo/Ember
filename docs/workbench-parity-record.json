@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "checked_at": "2026-12-17T18:05:35+00:00",
-  "source_commit": "8123ef43f0a8261fec0236847b81f47a34691b26",
+  "checked_at": "2026-12-18T08:32:22+00:00",
+  "source_commit": "6c2758ab97e19cab96da7b0d830027bb90ea34b5",
   "ui_sha256": "8446840ebfff9c3b9cadfd6b1579795c2fb70e502b7991ea2eb2ba600c3a212f",
   "pages": [
     "home",

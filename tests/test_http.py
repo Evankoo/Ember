@@ -56,38 +56,38 @@ class HTTPTests(unittest.TestCase):
         return json.loads(body)["data"]
 
     def test_media_preview_is_inline_only_for_safe_types(self):
-        image = self.docs / "交付/草稿/autumn-plan/封面.png"
+        image = self.docs / "交付/autumn-plan/封面.png"
         image.write_bytes(b"\x89PNG\r\n\x1a\nfixture")
-        (self.docs / "交付/草稿/autumn-plan/页面.svg").write_text("<svg onload='alert(1)'/>")
-        status, headers, body = self.request("/api/preview?id=" + quote("交付/草稿/autumn-plan/封面.png"))
+        (self.docs / "交付/autumn-plan/页面.svg").write_text("<svg onload='alert(1)'/>")
+        status, headers, body = self.request("/api/preview?id=" + quote("交付/autumn-plan/封面.png"))
         self.assertEqual((status, headers["Content-Type"], body), (200, "image/png", image.read_bytes()))
         self.assertIn("frame-ancestors 'self'", headers["Content-Security-Policy"])
         self.assertNotIn("Content-Disposition", headers)
         for name in ("页面.svg", "秋季内容方案V0.2草稿.md"):
-            self.assertEqual(self.request("/api/preview?id=" + quote(f"交付/草稿/autumn-plan/{name}"))[0], 415)
+            self.assertEqual(self.request("/api/preview?id=" + quote(f"交付/autumn-plan/{name}"))[0], 415)
         self.assertIn("frame-ancestors 'none'", self.request("/api/state")[1]["Content-Security-Policy"])
         meta = next(item for item in self.data("/api/state")["files"] if item["name"] == "封面.png")
         self.assertEqual(meta["preview"], "image")
 
     def test_reveal_opens_only_indexed_files_task_folders_and_registered_locations(self):
         if sys.platform == "win32":
-            draft = self.docs / "交付/草稿/autumn-plan/秋季内容方案V0.2草稿.md"
+            draft = self.docs / "交付/autumn-plan/秋季内容方案V0.2草稿.md"
             with patch("ember.server.subprocess.Popen") as popen, patch("ember.server.os.startfile") as start:
-                self.data("/api/reveal", "POST", {"id": "交付/草稿/autumn-plan/秋季内容方案V0.2草稿.md"})
+                self.data("/api/reveal", "POST", {"id": "交付/autumn-plan/秋季内容方案V0.2草稿.md"})
                 self.assertIn(str(draft), popen.call_args.args[0])
                 self.data("/api/reveal", "POST", {"task_id": "autumn-plan", "folder": "input", "mode": "open"})
                 self.assertEqual(Path(start.call_args.args[0]), self.docs / "任务资料/autumn-plan")
             return
         with patch("ember.server.subprocess.run") as run:
             run.return_value.returncode = 0
-            self.data("/api/reveal", "POST", {"id": "交付/草稿/autumn-plan/秋季内容方案V0.2草稿.md"})
+            self.data("/api/reveal", "POST", {"id": "交付/autumn-plan/秋季内容方案V0.2草稿.md"})
             # macOS selects the file in Finder; Linux has no such action and opens its folder.
-            draft = self.docs / "交付/草稿/autumn-plan/秋季内容方案V0.2草稿.md"
+            draft = self.docs / "交付/autumn-plan/秋季内容方案V0.2草稿.md"
             self.assertEqual(Path(run.call_args.args[0][-1]), draft if sys.platform == "darwin" else draft.parent)
             self.data("/api/reveal", "POST", {"task_id": "autumn-plan", "folder": "input", "mode": "open"})
             self.assertEqual(Path(run.call_args.args[0][-1]), self.docs / "任务资料/autumn-plan")
             for payload in ({"id": "../config/projects.json"}, {"id": "/etc/passwd"}, {"task_id": "autumn-plan", "folder": "../.."},
-                            {"project": "chenyu", "location": "/"}, {"id": "交付/草稿/autumn-plan/秋季内容方案V0.2草稿.md", "mode": "run"}):
+                            {"project": "chenyu", "location": "/"}, {"id": "交付/autumn-plan/秋季内容方案V0.2草稿.md", "mode": "run"}):
                 self.assertGreaterEqual(self.request("/api/reveal", "POST", payload)[0], 400, payload)
             self.assertEqual(run.call_count, 2)
             run.return_value.returncode, run.return_value.stderr = 1, "LSOpenURLsWithRole() failed"
@@ -163,7 +163,7 @@ class HTTPTests(unittest.TestCase):
     def test_reference_and_nonfile_completion_are_persisted(self):
         task = self.data("/api/tasks", "POST", {"title": "引用与无文件验证", "project": "independent", "goal": "保留引用与结果", "artifact_mode": "none"})
         identifier = task["id"]
-        source = "交付/正式交付/may-plan/五月内容方案V1.0.md"
+        source = "交付/may-plan/五月内容方案V1.0.md"
         result = self.data(f"/api/tasks/{identifier}/references", "POST", {"path": source, "purpose": "复用已交付资料"})
         self.assertEqual(result["storage"], "reference")
         self.assertFalse((self.docs / "任务资料" / identifier).exists())

@@ -25,7 +25,7 @@ inputs:
     source_locator: Inputs/may-plan/Chenyu-brand-brief.md
     source_environment: fictional-example
     added_at: '2026-09-18 12:00:00+08:00'
-  - path: Deliverables/Final/may-plan/May-content-plan-V1.0.md
+  - path: Deliverables/may-plan/May-content-plan-V1.0.md
     purpose: The confirmed fictional final plan, used as this autumn task's style
       reference.
     storage: reference
@@ -33,7 +33,7 @@ inputs:
     sha256: f145a079ea9fb7dc32f2d39b232242deb2a2ed2d043bad0179992886cb0ad842
     id: example-autumn-plan-2
     name: May-content-plan-V1.0.md
-    source_locator: Deliverables/Final/may-plan/May-content-plan-V1.0.md
+    source_locator: Deliverables/may-plan/May-content-plan-V1.0.md
     source_environment: fictional-example
     added_at: '2026-09-18 12:00:00+08:00'
   - path: Inputs/autumn-plan/Autumn-event-brief.md
@@ -59,16 +59,16 @@ inputs:
     added_at: '2026-09-18 12:00:00+08:00'
   folder: Inputs/autumn-plan
 outputs:
-- Deliverables/Drafts/autumn-plan/Autumn-content-plan-V0.2-draft.md
+- Deliverables/autumn-plan/Autumn-content-plan-V0.2-draft.md
 delivery:
   state: draft
-  folder: Deliverables/Drafts/autumn-plan
+  folder: Deliverables/autumn-plan
 ---
 # Autumn content plan
 
 ## Quick Navigation
 
-- [Open task folder](<../../Deliverables/Drafts/autumn-plan/>)
+- [Open task folder](<../../Deliverables/autumn-plan/>)
 
 
 ## Goal

@@ -26,16 +26,16 @@ inputs:
       source_environment: fictional-example
   folder: 任务资料/pricing-template
 outputs:
-  - 交付/草稿/pricing-template/报价模板V0.2草稿.md
+  - 交付/pricing-template/报价模板V0.2草稿.md
 delivery:
   state: draft
-  folder: 交付/草稿/pricing-template
+  folder: 交付/pricing-template
 ---
 # 报价模板更新
 
 ## Quick Navigation
 
-- [打开任务文件夹](<../../交付/草稿/pricing-template/>)
+- [打开任务文件夹](<../../交付/pricing-template/>)
 
 
 ## 任务目标

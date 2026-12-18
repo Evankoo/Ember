@@ -36,16 +36,16 @@ inputs:
       source_environment: fictional-example
   folder: 任务资料/may-plan
 outputs:
-  - 交付/正式交付/may-plan/五月内容方案V1.0.md
+  - 交付/may-plan/五月内容方案V1.0.md
 delivery:
   state: final
-  folder: 交付/正式交付/may-plan
+  folder: 交付/may-plan
 ---
 # 五月内容方案
 
 ## Quick Navigation
 
-- [打开任务文件夹](<../../交付/正式交付/may-plan/>)
+- [打开任务文件夹](<../../交付/may-plan/>)
 
 
 ## 任务目标

@@ -24,14 +24,14 @@ inputs:
       source_locator: 任务资料/may-plan/晨屿品牌简报.md
       source_environment: fictional-example
       added_at: '2026-09-18 12:00:00+08:00'
-    - path: 交付/正式交付/may-plan/五月内容方案V1.0.md
+    - path: 交付/may-plan/五月内容方案V1.0.md
       purpose: 已确认的虚构正式方案，是本轮秋季任务的风格参考。
       storage: reference
       size: 1535
       sha256: a203edc6b27291a41641d49b8747d8c86e7a5d7a20108d165bca8e3b867f1065
       id: example-autumn-plan-2
       name: 五月内容方案V1.0.md
-      source_locator: 交付/正式交付/may-plan/五月内容方案V1.0.md
+      source_locator: 交付/may-plan/五月内容方案V1.0.md
       source_environment: fictional-example
       added_at: '2026-09-18 12:00:00+08:00'
     - path: 任务资料/autumn-plan/秋季活动简报.md
@@ -56,16 +56,16 @@ inputs:
       source_environment: fictional-example
   folder: 任务资料/autumn-plan
 outputs:
-  - 交付/草稿/autumn-plan/秋季内容方案V0.2草稿.md
+  - 交付/autumn-plan/秋季内容方案V0.2草稿.md
 delivery:
   state: draft
-  folder: 交付/草稿/autumn-plan
+  folder: 交付/autumn-plan
 ---
 # 秋季内容方案
 
 ## Quick Navigation
 
-- [打开任务文件夹](<../../交付/草稿/autumn-plan/>)
+- [打开任务文件夹](<../../交付/autumn-plan/>)
 
 
 ## 任务目标

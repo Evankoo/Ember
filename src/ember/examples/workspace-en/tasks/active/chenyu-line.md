@@ -20,13 +20,13 @@ related_task_ids:
 - activity-review
 delivery:
   state: draft
-  folder: Deliverables/Drafts/chenyu-line
+  folder: Deliverables/chenyu-line
 ---
 # Chenyu partnership
 
 ## Quick Navigation
 
-- [Open task folder](<../../Deliverables/Drafts/chenyu-line/>)
+- [Open task folder](<../../Deliverables/chenyu-line/>)
 
 
 ## Goal

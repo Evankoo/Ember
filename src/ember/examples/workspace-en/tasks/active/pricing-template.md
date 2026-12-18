@@ -27,16 +27,16 @@ inputs:
     added_at: '2026-09-22 12:00:00+08:00'
   folder: Inputs/pricing-template
 outputs:
-- Deliverables/Drafts/pricing-template/Pricing-template-V0.2-draft.md
+- Deliverables/pricing-template/Pricing-template-V0.2-draft.md
 delivery:
   state: draft
-  folder: Deliverables/Drafts/pricing-template
+  folder: Deliverables/pricing-template
 ---
 # Pricing template update
 
 ## Quick Navigation
 
-- [Open task folder](<../../Deliverables/Drafts/pricing-template/>)
+- [Open task folder](<../../Deliverables/pricing-template/>)
 
 
 ## Goal
