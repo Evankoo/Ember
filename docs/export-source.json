@@ -1,9 +1,9 @@
 {
   "schema": 1,
-  "source_commit": "db70267dcd95b00efb6acfa80fa19affa0b4d8df",
+  "source_commit": "b67ea76bd44d917178c919a5fcd5c608c2a5b161",
   "files": {
     ".gitattributes": "084d9ddedc754a836de2d46882d06369027ab52556e8e4792c3ca6ccf99169c5",
-    ".github/workflows/check.yml": "d9b00688257b904751eff36fbecfbb2a2e990192cf3b67b629c606247d7338af",
+    ".github/workflows/check.yml": "feb7b8c724601d5e25c8fc2c6ff297005a8a6d3b757c130092e3d68399b746a1",
     ".gitignore": "c8ccf5f1b3bdd1b7f1d7c50af4702ae8875a985cb1f0036497d84452c3311d90",
     "AGENTS.md": "4cbc7ad896ead09babb19108df1ef8452248332adac4d2b1fbe3da3c6a3973d3",
     "CHANGELOG.md": "60d0d32aa167ee4ed1a5a2893b6aaef707348719be1b02a2d5b578cf8ce427cb",
@@ -18,9 +18,9 @@
     "docs/initialization.md": "908af2101666140f6c21bb00e03800f84111465e6149e59924ba7278f592c1e6",
     "docs/scope.md": "618db32fc2ca80b5eaf2c7f8ea106c64ec2133661e43fcbba36b0689e5e6e6da",
     "docs/skill-authoring.md": "33139b7e5efe844ac68d33632d87b46088b86dc328a3451f2288da4217cb5825",
-    "docs/workbench-parity-record.json": "5ac0e0f9b560a5d803af3b79dbca2c14cb904eb5a3cfbc2c1763f735f4858902",
+    "docs/workbench-parity-record.json": "b6e3d699c71d8083e00125b64ae92ad3dd1f77fd8da3c64176a02c56250de50d",
     "docs/workbench-parity.json": "9374fdf5012b9cc76b83bdbd1541464b9ed38ad95f545caeacca1006d1a7e45e",
-    "docs/workbench-source.json": "715cebf72324acc657c475e3b8d90934deb721aa644a941d040587b22cc4bfd7",
+    "docs/workbench-source.json": "b8acd88fe89e2d6ff3b900b537fd5f4dd71289470d2658bbf484ca683cf9de71",
     "docs/workspace.md": "643750f8a6912b2d72b49e6ab8c205fc699a51896b4e97bd9f80515f185a7da4",
     "pyproject.toml": "3441cf44028c0cc4e6c5b7d979deb4c66615b6576c7453258321b5e7795b988a",
     "src/ember/__init__.py": "3d633de34c1c8d8b5eae07b294334e79c893ebdeaa9ee72676668b2513e59b7d",
