@@ -62,7 +62,7 @@ class ArchiveScopeTests(unittest.TestCase):
         legacy = self.root / relative
         legacy.parent.mkdir(parents=True)
         legacy.write_bytes('Only the explicitly referenced old input is readable.\n'.encode())
-        card = self.root / f'tasks/active/{task}.md'
+        card = self.root / f'任务卡/active/{task}.md'
         text = card.read_text()
         header = yaml.safe_load(text.split('---', 2)[1])
         header['inputs'] = {'items': [{'id': 'legacy-input', 'storage': 'archive', 'path': relative, 'purpose': '历史依据'}]}
@@ -76,7 +76,7 @@ class ArchiveScopeTests(unittest.TestCase):
     def test_legacy_input_reference_cannot_escape_follow_links_or_read_directories(self):
         self.workspace.initialize()
         task = self.workspace.create_task({'title': '旧来源安全边界', 'goal': '拒绝不安全的旧引用'})['id']
-        card = self.root / f'tasks/active/{task}.md'
+        card = self.root / f'任务卡/active/{task}.md'
         text = card.read_text()
         outside = Path(self.temp.name) / 'outside.md'
         outside.write_text('Outside content must not be read.\n')

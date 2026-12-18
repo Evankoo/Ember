@@ -1238,4 +1238,6 @@ CATALOG = {
     '要把新版改动合并进去，把下面的提示词交给 AI：\n': "To merge the new version's changes into them, give this prompt to an AI:\n",
     '规则与自带 Skill 已是这一版，没有需要更新的。': 'The rule files and bundled Skills are already this version; nothing to update.',
     '备份目录已存在，未改动：{v0}': 'The backup folder already exists; nothing was changed: {v0}',
+    '文档库的文件夹改成了新名字：{v0}；{v1} 张任务卡上的路径已一并改好。': 'Document library folders renamed: {v0}; the paths on {v1} task cards were updated to match.',
+    '文档库里新旧文件夹同时存在：{v0}；请先把内容合到一处，未改动。': 'The document library holds both the old and the new folder: {v0}. Merge them into one first; nothing was changed.',
 }

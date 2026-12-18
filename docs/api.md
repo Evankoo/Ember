@@ -10,9 +10,9 @@ config/projects.json          # {"projects": [{id,name,kind:project|system,descr
 config/workspace.json         # {name, documents: 文档库绝对路径, language?: "en"}（无 language 即中文；英文工作区的文档库目录名见“工作区与使用说明”）
 # 文档库（资料 ID、delivery.folder、inputs.folder 都相对文档库）
 项目/<project_id>/项目看板.md   # 项目说明正本：总览 / 工作位置与入口 / 范围与要求 / 当前阶段 / 时间线
-tasks/active/<task_id>.md
-tasks/completed/<task_id>.md
-任务资料/<task_id>/
+任务卡/active/<task_id>.md
+任务卡/completed/<task_id>.md
+输入/<task_id>/
 交付/<task_id>/              # 每项任务一个交付文件夹；草稿或正式看 delivery.state（0.25.0 建的在 交付/任务/<task_id>/，原地保留）
 交付/草稿/<task_id>/  交付/正式交付/<task_id>/   # 0.25.0 以前的任务，原地保留
 Inbox/

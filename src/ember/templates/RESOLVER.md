@@ -15,9 +15,9 @@
 | 任务创建模板 | 系统目录 templates/task-card.md |
 | 程序、安装收据与报告 | 系统目录 app/ |
 | 项目/系统说明正本 | 文档库 项目/<id>/项目看板.md |
-| 活跃任务 | 文档库 tasks/active/<task_id>.md |
-| 完成任务 | 文档库 tasks/completed/<task_id>.md |
-| 任务输入 | 文档库 任务资料/<task_id>/ |
+| 活跃任务 | 文档库 任务卡/active/<task_id>.md |
+| 完成任务 | 文档库 任务卡/completed/<task_id>.md |
+| 任务输入 | 文档库 输入/<task_id>/ |
 | 用户交付（草稿与正式） | 文档库 交付/<task_id>/，阶段看任务卡 delivery.state |
 | 旧任务的草稿与正式交付 | 文档库 交付/草稿/<task_id>/、交付/正式交付/<task_id>/（只读兼容） |
 | 待分类资料 | 文档库 Inbox/ |

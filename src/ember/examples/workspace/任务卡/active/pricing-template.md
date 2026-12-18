@@ -14,7 +14,7 @@ skills_used:
 artifact_mode: delivery
 inputs:
   items:
-    - path: 任务资料/pricing-template/现行报价资料.md
+    - path: 输入/pricing-template/现行报价资料.md
       purpose: 报价模板修改的原始依据，金额与范围均为虚构。
       sha256: b10bd95277048f93a400283a3d8d0dc4167e40eca3ecba164213fff06ed7331a
       added_at: '2026-09-22 12:00:00+08:00'
@@ -22,9 +22,9 @@ inputs:
       size: 1508
       id: example-pricing-template-1
       name: 现行报价资料.md
-      source_locator: 任务资料/pricing-template/现行报价资料.md
+      source_locator: 输入/pricing-template/现行报价资料.md
       source_environment: fictional-example
-  folder: 任务资料/pricing-template
+  folder: 输入/pricing-template
 outputs:
   - 交付/pricing-template/报价模板V0.2草稿.md
 delivery:

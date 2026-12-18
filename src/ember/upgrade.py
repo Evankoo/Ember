@@ -3,15 +3,22 @@
 A copy is replaced only when it is byte-for-byte a released version (upgrade-fingerprints.json) and
 so cannot hold the user's own edits; each replaced file is first copied under
 .ember/upgrade-backups/<time>/. A copy that differs from every released version is left in place
-and listed with the new official text beside it, for the user to merge with an AI. Tasks, materials
-and deliveries are never read or written. The initialization Skill is never touched.
+and listed with the new official text beside it, for the user to merge with an AI. The initialization
+Skill is never touched.
+
+The only change to the document library is a rename: a library from before 0.27.0 keeps its task cards
+in tasks/ and, in Chinese, its inputs in 任务资料/; they become 任务卡/ (Tasks/) and 输入/, the names
+the full system uses, and the paths written on the cards follow. The cards are copied to the backup
+first, and nothing is renamed when a folder of the new name already exists.
 """
 from __future__ import annotations
 
 from datetime import datetime
 import hashlib
 import json
+import os
 from pathlib import Path
+import re
 import shutil
 import sys
 
@@ -97,18 +104,70 @@ def plan(workspace) -> dict:
     return result
 
 
+def _path_pattern(name: str, followed_by: str = "") -> re.Pattern:
+    """`name/` where it starts a path, not inside another word or path segment."""
+    return re.compile(r"(?<![0-9A-Za-z_.\-\u4e00-\u9fff])" + re.escape(name) + "/" + followed_by)
+
+
+def folder_renames(workspace) -> list[tuple[str, str]]:
+    """(old, new) folder names this library still uses from before 0.27.0."""
+    v = workspace.v
+    try:
+        names = set(os.listdir(workspace.docs))
+    except OSError:
+        return []
+    return [(old, new) for old, new in ((v.tasks_v026, v.tasks), (v.inputs_v026, v.inputs)) if old != new and old in names]
+
+
+def rename_folders(workspace, backup: Path) -> dict:
+    """Rename tasks/ and 任务资料/ to the current names and rewrite the paths on the cards."""
+    moves = folder_renames(workspace)
+    if not moves:
+        return {"renamed": [], "cards": 0}
+    names = set(os.listdir(workspace.docs))
+    both = [f"{old}/ + {new}/" for old, new in moves if new in names]
+    if both:
+        raise WorkspaceError(f"文档库里新旧文件夹同时存在：{'、'.join(both)}；请先把内容合到一处，未改动。", 409)
+    tasks_old = workspace.v.tasks_v026
+    if any(old == tasks_old for old, _ in moves) and (workspace.docs / tasks_old).is_dir():
+        shutil.copytree(workspace.docs / tasks_old, backup / "cards" / tasks_old)
+    for old, new in moves:
+        # Through a temporary name, so tasks/ -> Tasks/ also works on a case-insensitive disk.
+        temporary = workspace.docs / f".{new}.renaming"
+        os.rename(workspace.docs / old, temporary)
+        os.rename(temporary, workspace.docs / new)
+    patterns = [(_path_pattern(old, "(?=active/|completed/)" if old == workspace.v.tasks_v026 else ""), new + "/")
+                for old, new in moves]
+    changed = 0
+    for lifecycle in ("active", "completed"):
+        folder = workspace.docs / workspace.v.tasks / lifecycle
+        for card in sorted(folder.glob("*.md")) if folder.is_dir() else []:
+            text = card.read_text(encoding="utf-8")
+            updated = text
+            for pattern, replacement in patterns:
+                updated = pattern.sub(replacement, updated)
+            if updated != text:
+                workspace._atomic_text(card.relative_to(workspace.docs).as_posix(), updated)
+                changed += 1
+    return {"renamed": [{"from": old, "to": new} for old, new in moves], "cards": changed}
+
+
 def upgrade(workspace, *, now=None) -> dict:
     """Apply plan(); return what changed, what was kept, and a merge prompt for the kept files."""
     with workspace._lock:
+        stamp = (now or datetime.now()).strftime("%Y%m%d-%H%M%S")
+        backup = workspace.path / BACKUPS / f"{stamp}-before-{__version__}"
+        renames = folder_renames(workspace)
+        if renames and backup.exists():
+            raise WorkspaceError(f"备份目录已存在，未改动：{backup}", 409)
+        folders = rename_folders(workspace, backup) if renames else {"renamed": [], "cards": 0}
         verify_workspace_contract(workspace)
         skills_added = add_bundled_skills(workspace)["added"]
         steps = plan(workspace)
-        language, backup = workspace.language, None
+        language = workspace.language
         onboarded = "onboarding_completion" in workspace._json("skills/manifest.json")
         if steps["update"]:
-            stamp = (now or datetime.now()).strftime("%Y%m%d-%H%M%S")
-            backup = workspace.path / BACKUPS / f"{stamp}-before-{__version__}"
-            if backup.exists():
+            if backup.exists() and not folders["renamed"]:
                 raise WorkspaceError(f"备份目录已存在，未改动：{backup}", 409)
             for path in steps["update"]:
                 copy = backup / path
@@ -131,7 +190,8 @@ def upgrade(workspace, *, now=None) -> dict:
         verify_workspace_contract(workspace)
         result = {"version": __version__, "updated": steps["update"], "added": steps["add"], "skills_added": skills_added,
                   "kept": [{"path": path, "official": str(official_source(path, language))} for path in steps["kept"]],
-                  "unchanged": steps["current"], "backup": str(backup) if backup else None}
+                  "unchanged": steps["current"], "folders": folders,
+                  "backup": str(backup) if steps["update"] or folders["renamed"] else None}
         if steps["kept"]:
             result["prompt"] = merge_prompt(workspace, result["kept"])
         return result
@@ -210,6 +270,10 @@ def _restart_service(say) -> None:
 
 def report(result: dict, say, language: str = lang.DEFAULT) -> None:
     changed, join = result["updated"] + result["added"], ("、" if language == lang.DEFAULT else ", ").join
+    folders = result.get("folders") or {"renamed": []}
+    if folders["renamed"]:
+        say(f"文档库的文件夹改成了新名字：{join(item['from'] + '/ → ' + item['to'] + '/' for item in folders['renamed'])}；"
+            f"{folders['cards']} 张任务卡上的路径已一并改好。")
     if result["skills_added"]:
         say(f"补装了新版自带的 Skill：{join(result['skills_added'])}")
     if changed:
@@ -220,5 +284,5 @@ def report(result: dict, say, language: str = lang.DEFAULT) -> None:
         say(f"这些文件你改过，保留未动：{join(item['path'] for item in result['kept'])}")
         say("要把新版改动合并进去，把下面的提示词交给 AI：\n")
         say(result["prompt"]["text"])
-    elif not changed and not result["skills_added"]:
+    elif not changed and not result["skills_added"] and not folders["renamed"]:
         say("规则与自带 Skill 已是这一版，没有需要更新的。")

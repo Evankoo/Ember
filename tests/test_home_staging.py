@@ -53,7 +53,7 @@ class HomeStagingTests(unittest.TestCase):
         staged = self.stage()
         material = self.workspace.add_material(self.task, {"kind": "input", "staging_id": staged["staging_id"], "purpose": "海报参考"})
         stored = self.workspace.docs / material["relative_path"]
-        self.assertEqual(material["relative_path"], f"任务资料/{self.task}/参考图.png")
+        self.assertEqual(material["relative_path"], f"输入/{self.task}/参考图.png")
         self.assertEqual(stored.read_bytes(), PNG)
         self.assertFalse(Path(staged["path"]).parent.exists())
         item = self.workspace._task(self.task)[1]["inputs"]["items"][-1]

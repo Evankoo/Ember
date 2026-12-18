@@ -9,7 +9,7 @@ import json
 from pathlib import Path
 import re
 
-from .store import (DRAFT, FORMAL, INBOX, INBOX_LEDGER, INPUTS, REPORTS, VIEWS, Workspace, WorkspaceError,
+from .store import (DRAFT, FORMAL, INBOX, INBOX_LEDGER, INPUTS, REPORTS, TASKS, VIEWS, Workspace, WorkspaceError,
                     _parse_markdown, _render_markdown, _sections, _tree, project_card, visible)
 
 LEGACY_PREFIXES = (("delivery/draft", DRAFT), ("delivery/formal", FORMAL), ("inputs", INPUTS),
@@ -40,7 +40,9 @@ def target_name(relative: str) -> str | None:
         return INBOX_LEDGER
     if parts[0] == "projects" and len(parts) == 2 and relative.endswith(".md"):
         return project_card(parts[1][:-3])
-    if relative in ("MEMORY.md", "config/projects.json", "config/workspace.json") or parts[0] in ("tasks", "archive"):
+    if parts[0] == "tasks":
+        return TASKS + relative[len("tasks"):]
+    if relative in ("MEMORY.md", "config/projects.json", "config/workspace.json") or parts[0] == "archive":
         return relative
     moved = legacy_path(relative)
     if moved != relative:

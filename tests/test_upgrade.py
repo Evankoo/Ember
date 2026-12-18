@@ -13,7 +13,7 @@ import unittest
 from unittest.mock import patch
 
 from ember import __version__, cli, upgrade
-from ember.store import Workspace
+from ember.store import Workspace, WorkspaceError
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -170,3 +170,89 @@ class UpgradeCommandTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def as_before_0_27(workspace) -> None:
+    """Give a library the 0.26 folder names: tasks/ and 任务资料/ (English: tasks/), with the old paths on the cards."""
+    v = workspace.v
+    tasks_before = workspace.docs / f".{v.tasks}.old"
+    (workspace.docs / v.tasks).rename(tasks_before)
+    tasks_before.rename(workspace.docs / v.tasks_v026)
+    if v.inputs != v.inputs_v026:
+        (workspace.docs / v.inputs).rename(workspace.docs / v.inputs_v026)
+    for card in (workspace.docs / v.tasks_v026).rglob("*.md"):
+        text = card.read_text(encoding="utf-8").replace(f"{v.tasks}/", f"{v.tasks_v026}/")
+        card.write_text(text.replace(f"{v.inputs}/", f"{v.inputs_v026}/"), encoding="utf-8")
+
+
+class FolderRenameTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+
+    def library(self, language="zh"):
+        workspace = Workspace(Path(self.temp.name) / "Ember", language=language)
+        workspace.initialize(example=True)
+        return workspace
+
+    def test_a_new_library_uses_the_current_names(self):
+        import os
+        self.assertTrue({"任务卡", "输入"} <= set(os.listdir(self.library().docs)))
+
+    def test_an_old_library_still_reads_and_writes_before_upgrading(self):
+        workspace = self.library()
+        as_before_0_27(workspace)
+        workspace = Workspace(workspace.path)
+        self.assertEqual(len(workspace.snapshot()["tasks"]), 8)
+        task = workspace.create_task({"title": "写方案", "project": "independent", "goal": "形成方案"})
+        workspace.add_material(task["id"], {"kind": "input", "name": "notes.md", "content": "notes"})
+        self.assertTrue((workspace.docs / "tasks/active" / f"{task['id']}.md").is_file())
+        self.assertTrue((workspace.docs / "任务资料" / task["id"] / "notes.md").is_file())
+        self.assertFalse((workspace.docs / "任务卡").exists())
+        self.assertFalse((workspace.docs / "输入").exists())
+
+    def test_upgrade_renames_the_folders_backs_up_the_cards_and_rewrites_their_paths(self):
+        workspace = self.library()
+        expected = {p.name: p.read_text() for p in (workspace.docs / "任务卡").rglob("*.md")}
+        as_before_0_27(workspace)
+        old_card = (workspace.docs / "tasks/active/autumn-plan.md").read_text()
+        self.assertIn("任务资料/autumn-plan/", old_card)
+        workspace = Workspace(workspace.path)
+        result = upgrade.upgrade(workspace, now=datetime(2026, 12, 18, 9, 30))
+        self.assertEqual(result["folders"]["renamed"], [{"from": "tasks", "to": "任务卡"}, {"from": "任务资料", "to": "输入"}])
+        self.assertGreater(result["folders"]["cards"], 0)
+        import os
+        names = set(os.listdir(workspace.docs))
+        self.assertTrue({"任务卡", "输入"} <= names and not {"tasks", "任务资料"} & names)
+        self.assertEqual({p.name: p.read_text() for p in (workspace.docs / "任务卡").rglob("*.md")}, expected)
+        backup = Path(result["backup"])
+        self.assertEqual((backup / "cards/tasks/active/autumn-plan.md").read_text(), old_card)
+        self.assertEqual(len(Workspace(workspace.path).snapshot()["tasks"]), 8)
+        out = []
+        upgrade.report(result, out.append)
+        self.assertIn("tasks/ → 任务卡/", out[0])
+        self.assertEqual(upgrade.upgrade(Workspace(workspace.path))["folders"]["renamed"], [])
+
+    def test_old_and_new_folders_together_stop_without_changes(self):
+        workspace = self.library()
+        as_before_0_27(workspace)
+        (workspace.docs / "任务卡/active").mkdir(parents=True)
+        before = sorted(p.relative_to(workspace.docs).as_posix() for p in workspace.docs.rglob("*"))
+        with self.assertRaises(WorkspaceError) as caught:
+            upgrade.upgrade(Workspace(workspace.path))
+        self.assertEqual(caught.exception.status, 409)
+        self.assertEqual(sorted(p.relative_to(workspace.docs).as_posix() for p in workspace.docs.rglob("*")), before)
+        self.assertFalse((workspace.path / upgrade.BACKUPS).exists())
+
+    def test_an_english_library_renames_tasks_to_tasks_even_on_a_case_insensitive_disk(self):
+        import os
+        workspace = self.library("en")
+        as_before_0_27(workspace)
+        self.assertIn("tasks", os.listdir(workspace.docs))
+        workspace = Workspace(workspace.path)
+        result = upgrade.upgrade(workspace, now=datetime(2026, 12, 18, 9, 30))
+        self.assertEqual(result["folders"]["renamed"], [{"from": "tasks", "to": "Tasks"}])
+        names = os.listdir(workspace.docs)
+        self.assertIn("Tasks", names)
+        self.assertNotIn("tasks", names)
+        self.assertEqual(len(Workspace(workspace.path).snapshot()["tasks"]), 8)

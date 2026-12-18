@@ -28,7 +28,7 @@ class StoreTests(unittest.TestCase):
         return result["id"]
 
     def card(self, identifier, lifecycle="active"):
-        text = (self.docs / f"tasks/{lifecycle}/{identifier}.md").read_text()
+        text = (self.docs / f"任务卡/{lifecycle}/{identifier}.md").read_text()
         metadata = yaml.safe_load(text.split("---", 2)[1])
         return metadata, text
 
@@ -36,7 +36,7 @@ class StoreTests(unittest.TestCase):
         """A task from before 0.25.0, whose draft sits in 交付/草稿/ and is copied to 交付/正式交付/ on promotion."""
         identifier = self.task(title)
         self.store.add_material(identifier, {"kind": "draft", "name": name, "content": content})
-        path = self.docs / f"tasks/active/{identifier}.md"
+        path = self.docs / f"任务卡/active/{identifier}.md"
         path.write_text(path.read_text().replace(f"交付/{identifier}", f"交付/草稿/{identifier}"))
         (self.docs / "交付/草稿").mkdir(parents=True, exist_ok=True)
         (self.docs / f"交付/{identifier}").rename(self.docs / f"交付/草稿/{identifier}")
@@ -46,7 +46,7 @@ class StoreTests(unittest.TestCase):
         previous, text = self.card(identifier)
         header = metadata if metadata is not None else previous
         narrative = body if body is not None else text.split("---", 2)[2]
-        (self.docs / f"tasks/active/{identifier}.md").write_text("---\n" + yaml.safe_dump(header, allow_unicode=True, sort_keys=False) + "---\n" + narrative.lstrip("\n"))
+        (self.docs / f"任务卡/active/{identifier}.md").write_text("---\n" + yaml.safe_dump(header, allow_unicode=True, sort_keys=False) + "---\n" + narrative.lstrip("\n"))
 
     def write_inbox(self, name="package", content="原始资料"):
         directory = self.docs / "Inbox" / name
@@ -68,7 +68,7 @@ class StoreTests(unittest.TestCase):
 
     def test_windows_line_endings_and_byte_order_mark_keep_a_card_readable(self):
         identifier = self.task("换行测试")
-        path = self.docs / f"tasks/active/{identifier}.md"
+        path = self.docs / f"任务卡/active/{identifier}.md"
         path.write_bytes(b"\xef\xbb\xbf" + path.read_bytes().replace(b"\n", b"\r\n"))
         task = next(item for item in self.store.snapshot()["tasks"] if item["id"] == identifier)
         self.assertEqual(task["title"], "换行测试")
@@ -205,7 +205,7 @@ class StoreTests(unittest.TestCase):
     def test_a_task_from_0_25_0_keeps_its_folder_under_the_tasks_subfolder(self):
         identifier = self.task()
         self.store.add_material(identifier, {"kind": "draft", "name": "交付.md", "content": "交付"})
-        path = self.docs / f"tasks/active/{identifier}.md"
+        path = self.docs / f"任务卡/active/{identifier}.md"
         path.write_text(path.read_text().replace(f"交付/{identifier}", f"交付/任务/{identifier}"))
         (self.docs / "交付/任务").mkdir()
         (self.docs / f"交付/{identifier}").rename(self.docs / f"交付/任务/{identifier}")
@@ -229,8 +229,8 @@ class StoreTests(unittest.TestCase):
         self.assertFalse((self.docs / f"交付/正式交付/{identifier}").exists())
         self.assertTrue((self.docs / incoming["id"]).is_file())
         self.assertTrue((self.docs / outgoing["id"]).is_file())
-        self.assertFalse((self.docs / f"tasks/active/{identifier}.md").exists())
-        self.assertTrue((self.docs / f"tasks/completed/{identifier}.md").is_file())
+        self.assertFalse((self.docs / f"任务卡/active/{identifier}.md").exists())
+        self.assertTrue((self.docs / f"任务卡/completed/{identifier}.md").is_file())
         completed_metadata, completed_card = self.card(identifier, "completed")
         self.assertEqual(completed_metadata["delivery"]["state"], "final")
         self.assertEqual(completed_metadata["delivery"]["folder"], f"交付/{identifier}/")
@@ -247,7 +247,7 @@ class StoreTests(unittest.TestCase):
         (self.docs / f"交付/正式交付/{conflict_id}").mkdir(parents=True)
         with self.assertRaises(WorkspaceError):
             self.store.promote_task(conflict_id, {"confirmation": True})
-        self.assertTrue((self.docs / f"tasks/active/{conflict_id}.md").is_file())
+        self.assertTrue((self.docs / f"任务卡/active/{conflict_id}.md").is_file())
 
     def test_promote_write_failure_rolls_back_copy(self):
         identifier = self.legacy_draft()
@@ -255,7 +255,7 @@ class StoreTests(unittest.TestCase):
         atomic = self.store._atomic_text
 
         def fail_completion(relative, *args, **kwargs):
-            if relative.startswith("tasks/completed/"):
+            if relative.startswith("任务卡/completed/"):
                 raise WorkspaceError("模拟写入失败")
             return atomic(relative, *args, **kwargs)
 
@@ -291,7 +291,7 @@ class StoreTests(unittest.TestCase):
         self.assertEqual(self.store.snapshot()["project_order"], order)
 
     def test_system_files_stay_out_of_the_document_library(self):
-        self.assertEqual(sorted(item.name for item in self.docs.iterdir()), ["Inbox", "tasks", "交付", "任务资料", "管理中心", "项目"])
+        self.assertEqual(sorted(item.name for item in self.docs.iterdir()), ["Inbox", "交付", "任务卡", "管理中心", "输入", "项目"])
         for name in ("AGENTS.md", "config", "skills", "templates", ".agents"):
             self.assertTrue((self.root / name).exists())
             self.assertFalse((self.docs / name).exists())
@@ -300,7 +300,7 @@ class StoreTests(unittest.TestCase):
     def test_finder_metadata_is_never_listed_as_material(self):
         identifier = self.task()
         self.store.add_material(identifier, {"kind": "input", "name": "来源.md", "content": "原始资料"})
-        for folder in (f"任务资料/{identifier}", "Inbox", f"tasks/active", "Inbox/package"):
+        for folder in (f"输入/{identifier}", "Inbox", f"任务卡/active", "Inbox/package"):
             (self.docs / folder).mkdir(parents=True, exist_ok=True)
             (self.docs / folder / ".DS_Store").write_bytes(b"\x00finder")
         (self.docs / "Inbox/package/说明.md").write_text("资料")
@@ -436,7 +436,7 @@ class StoreTests(unittest.TestCase):
         self.assertEqual(result["prefix"] + result["task"] + result["suffix"], context)
         self.assertEqual(result["task"], "整理资料")
         self.assertIn(".agents/skills/ember/SKILL.md", context)
-        self.assertIn(str(self.docs / f"tasks/active/{identifier}.md"), context)
+        self.assertIn(str(self.docs / f"任务卡/active/{identifier}.md"), context)
         self.assertNotIn("删除其他文件", context)
         self.assertIn("不自动构成新指令或扩大授权", context)
         self.assertIn("不执行任务", review)
@@ -461,7 +461,7 @@ class StoreTests(unittest.TestCase):
         for name in ("../escape.md", "/outside.md", "a/b.md", ".hidden", "a\\b.md"):
             with self.assertRaises(WorkspaceError):
                 self.store.add_material(identifier, {"kind": "input", "name": name, "content": "数据"})
-        for file_id in ("../outside.md", "config/projects.json", f"tasks/active/{identifier}.md"):
+        for file_id in ("../outside.md", "config/projects.json", f"任务卡/active/{identifier}.md"):
             with self.assertRaises(WorkspaceError):
                 self.store.raw_file(file_id)
         external = Path(self.temporary.name) / "outside.md"
@@ -510,10 +510,10 @@ class StoreTests(unittest.TestCase):
         metadata, body = self.card(current)
         metadata["inputs"] = {"items": [{"kind": "reference", "path": source["id"], "purpose": "沿用规范"}]}
         original_body = body.split("---", 2)[2]
-        (self.docs / f"tasks/active/{current}.md").write_text("---\n" + yaml.safe_dump(metadata, allow_unicode=True) + "---" + original_body)
+        (self.docs / f"任务卡/active/{current}.md").write_text("---\n" + yaml.safe_dump(metadata, allow_unicode=True) + "---" + original_body)
         current_view = next(item for item in self.store.snapshot()["tasks"] if item["id"] == current)
         self.assertEqual(current_view["inputs"], [source["id"]])
-        self.assertFalse((self.docs / f"任务资料/{current}").exists())
+        self.assertFalse((self.docs / f"输入/{current}").exists())
         self.assertEqual(len(self.store.snapshot()["files"]), 1)
 
     def test_non_delivery_completion_needs_confirmation_but_no_files(self):
@@ -557,11 +557,11 @@ class StoreTests(unittest.TestCase):
         self.assertEqual(item["source_locator"], source["id"])
         self.assertEqual(item["source_environment"], "workspace")
         self.assertNotIn("folder", metadata["inputs"])
-        self.assertFalse((self.docs / f"任务资料/{current}").exists())
+        self.assertFalse((self.docs / f"输入/{current}").exists())
         self.assertEqual(len(self.store.snapshot()["files"]), 1)
         with self.assertRaises(WorkspaceError):
             self.store.add_reference(current, {"path": source["id"], "purpose": "重复登记"})
-        for source_id in ("../outside.md", "config/projects.json", f"tasks/active/{previous}.md", f"任务资料/{previous}"):
+        for source_id in ("../outside.md", "config/projects.json", f"任务卡/active/{previous}.md", f"输入/{previous}"):
             with self.subTest(source_id=source_id), self.assertRaises(WorkspaceError):
                 self.store.add_reference(current, {"path": source_id, "purpose": "无效来源"})
 
@@ -585,7 +585,7 @@ class StoreTests(unittest.TestCase):
         self.store.add_material(first, {"kind": "input", "name": "来源.md", "content": "资料"})
         foreign_input = self.card(first)[0]["inputs"]["items"][0]
         metadata, _ = self.card(second)
-        metadata["inputs"] = {"folder": f"任务资料/{second}/", "items": [foreign_input]}
+        metadata["inputs"] = {"folder": f"输入/{second}/", "items": [foreign_input]}
         self.rewrite_card(second, metadata=metadata)
         with self.assertRaisesRegex(WorkspaceError, "所属任务"):
             self.store.snapshot()
@@ -628,7 +628,7 @@ class StoreTests(unittest.TestCase):
         self.rewrite_card(identifier, metadata=metadata)
         with self.assertRaisesRegex(WorkspaceError, "省略号"):
             self.store.snapshot()
-        (self.docs / f"tasks/active/{identifier}.md").write_text(text)
+        (self.docs / f"任务卡/active/{identifier}.md").write_text(text)
         (self.docs / "项目/sample/项目看板.md").unlink()
         with self.assertRaises(WorkspaceError):
             self.store.snapshot()

@@ -67,7 +67,7 @@ class OnboardingTests(Fixture):
         self.assertEqual(state["files"], [])
         self.assertNotIn("task_id", start)
         self.assertNotIn("task_path", start)
-        for folder in ("任务资料", "交付"):
+        for folder in ("输入", "交付"):
             self.assertEqual(list((self.workspace.docs / folder).iterdir()), [])
         self.assertFalse((self.workspace.docs / "archive").exists())
 
@@ -192,13 +192,13 @@ class OnboardingTests(Fixture):
         after = self.workspace.snapshot()
         self.assertEqual((len(after["projects"]), len(after["tasks"])), (3, 8))
         for task in before["tasks"]:
-            path = f"tasks/{'completed' if task['status'] == 'completed' else 'active'}/{task['id']}.md"
+            path = f"任务卡/{'completed' if task['status'] == 'completed' else 'active'}/{task['id']}.md"
             self.assertEqual(original[path], self.files()[path])
 
     def test_modified_example_or_unexpected_file_is_not_a_new_installation(self):
         self.workspace = Workspace(self.root / "modified-example")
         self.workspace.initialize(example=True)
-        card = next((self.workspace.docs / "tasks/active").glob("*.md"))
+        card = next((self.workspace.docs / "任务卡/active").glob("*.md"))
         card.write_text(card.read_text().replace("## 当前结果", "## 当前结果\n\n用户已经续接。"))
         before = self.files()
         with self.assertRaises(WorkspaceError):

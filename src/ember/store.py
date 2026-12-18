@@ -43,8 +43,9 @@ SYSTEM_ENTRIES = frozenset(("AGENTS.md", "SOUL.md", "MEMORY.md", "RESOLVER.md", 
                             "config", "skills", "templates", ".agents", ".ember", "app"))
 DEFAULT_SYSTEM = "Ember"
 DOCUMENTS_SUFFIX = "文档"
-TASKS = "tasks"
-INPUTS = "任务资料"
+# Chinese names since 0.27.0, the same as the full system; English workspaces use Tasks/ and Inputs/.
+TASKS = "任务卡"
+INPUTS = "输入"
 DRAFT = "交付/草稿"
 FORMAL = "交付/正式交付"
 # One folder per task, 交付/<task_id>/ since 0.25.1 (交付/任务/<task_id>/ in 0.25.0); draft or final is
@@ -286,8 +287,6 @@ class Workspace:
             raise WorkspaceError("这个工作区的语言在创建时已经确定，不能更改。", 409)
         self.language = language or recorded
         self.v = lang.vocabulary(self.language)
-        self.document_dirs = (f"{TASKS}/active", f"{TASKS}/completed", self.v.inputs, self.v.delivery,
-                              self.v.projects, INBOX, self.v.reports)
         if documents is None:
             documents = self._recorded_documents() or default_documents(self.path, self.language)
         self.docs = self._root(documents)
@@ -295,6 +294,32 @@ class Workspace:
             raise WorkspaceError("系统目录和文档库必须独立，不能互相包含。")
         with _LOCKS_GUARD:
             self._lock = _LOCKS.setdefault(str(self.path), threading.RLock())
+
+    def _current(self, name: str, previous: str) -> str:
+        """The folder in use: the current name, or the name before 0.27.0 in a library not yet upgraded.
+
+        Names are compared exactly, so tasks/ and Tasks/ are told apart on a case-insensitive disk.
+        """
+        if previous == name:
+            return name
+        try:
+            names = set(os.listdir(self.docs))
+        except OSError:
+            return name
+        return previous if previous in names and name not in names else name
+
+    @property
+    def tasks_dir(self) -> str:
+        return self._current(self.v.tasks, self.v.tasks_v026)
+
+    @property
+    def inputs_dir(self) -> str:
+        return self._current(self.v.inputs, self.v.inputs_v026)
+
+    @property
+    def document_dirs(self) -> tuple:
+        return (f"{self.tasks_dir}/active", f"{self.tasks_dir}/completed", self.inputs_dir, self.v.delivery,
+                self.v.projects, INBOX, self.v.reports)
 
     @classmethod
     def _root(cls, value) -> Path:
@@ -556,7 +581,7 @@ class Workspace:
         result = {}
         registered = {item["id"] for item in self._projects()} | {"independent"}
         for lifecycle in ("active", "completed"):
-            directory = self._safe(f"{TASKS}/{lifecycle}")
+            directory = self._safe(f"{self.tasks_dir}/{lifecycle}")
             if not directory.exists():
                 continue
             for path in _tree(directory):
@@ -669,7 +694,7 @@ class Workspace:
                     raise WorkspaceError("输入来源必须是受控工作区中实际存在的资料文件。")
                 if storage == "snapshot":
                     snapshots.append(item)
-                    if not relative.startswith(f"{self.v.inputs}/{identifier}/"):
+                    if not relative.startswith(f"{self.inputs_dir}/{identifier}/"):
                         raise WorkspaceError("输入快照必须位于所属任务的输入目录。")
                     candidate = self._safe(relative, exists=True)
                     size = item.get("size", item.get("bytes"))
@@ -681,7 +706,7 @@ class Workspace:
                 elif storage not in ("reference", "archive"):
                     raise WorkspaceError("输入 storage 必须为 snapshot、reference 或 archive。")
             folder = data.get("folder", "")
-            if snapshots and str(folder).rstrip("/") != f"{self.v.inputs}/{identifier}":
+            if snapshots and str(folder).rstrip("/") != f"{self.inputs_dir}/{identifier}":
                 raise WorkspaceError("有快照时 inputs.folder 必须指向所属任务输入目录。")
             if not snapshots and folder:
                 raise WorkspaceError("只有实际快照存在时才登记 inputs.folder。")
@@ -780,7 +805,7 @@ class Workspace:
         result = []
         # 交付/ holds the one-folder tasks next to the older 草稿/, 正式交付/ and 0.25.0 任务/ folders.
         reserved = {Path(prefix).name for prefix in (self.v.draft, self.v.formal, self.v.delivery_v025)}
-        for prefix, kind in ((self.v.inputs, "input"), (self.v.delivery, "task"), (self.v.delivery_v025, "task"),
+        for prefix, kind in ((self.inputs_dir, "input"), (self.v.delivery, "task"), (self.v.delivery_v025, "task"),
                              (self.v.draft, "draft"), (self.v.formal, "formal"), (INBOX, "inbox")):
             root = self._safe(prefix)
             if not root.exists():
@@ -951,7 +976,7 @@ class Workspace:
             _, metadata, _ = self._task(payload.get("task_id"))
             folder = payload.get("folder")
             if folder == "input":
-                relative = f"{self.v.inputs}/{metadata['task_id']}"
+                relative = f"{self.inputs_dir}/{metadata['task_id']}"
             elif folder == "delivery":
                 relative = self._delivery_folder(metadata)
             else:
@@ -1117,7 +1142,7 @@ class Workspace:
                 metadata["related_task_ids"] = related
             sections = {"任务目标": goal, "任务描述": description, "当前结果": self._w("尚未执行。"), "下一步": self._w("确认执行步骤并记录结果。"),
                         "执行日志": f"- [{stamp}] " + self._w("用户创建任务；初始状态 active。")}
-            relative = f"{TASKS}/active/{identifier}.md"
+            relative = f"{self.tasks_dir}/active/{identifier}.md"
             if kind == "task_group":
                 try:
                     self._atomic_text(f"{self.v.delivery}/{identifier}/{self.v.task_line_note}", f"# {title}\n\n{goal}\n", new=True)
@@ -1295,7 +1320,7 @@ class Workspace:
             purpose = self._string(payload, "purpose", limit=5000, default=self._w("输入快照" if kind == "input" else "草稿交付"))
             source_locator = self._string(payload, "source_locator", required=True, limit=1000,
                                           default="workbench:home-drop" if staged else "workbench:text-entry")
-            relative = f"{self.v.inputs}/{task_id}/{name}" if kind == "input" else f"{self._delivery_folder(metadata)}/{name}"
+            relative = f"{self.inputs_dir}/{task_id}/{name}" if kind == "input" else f"{self._delivery_folder(metadata)}/{name}"
             if staged:
                 self._copy_new(relative, staged)
             else:
@@ -1306,7 +1331,7 @@ class Workspace:
                     input_data = metadata.setdefault("inputs", {"items": []})
                     if not isinstance(input_data, dict) or not isinstance(input_data.get("items", []), list):
                         raise WorkspaceError("任务输入登记格式不合法。")
-                    input_data["folder"] = f"{self.v.inputs}/{task_id}/"
+                    input_data["folder"] = f"{self.inputs_dir}/{task_id}/"
                     input_data.setdefault("items", []).append({"id": "input-" + uuid4().hex[:12], "name": name,
                                                                "storage": "snapshot", "path": relative, "purpose": purpose,
                                                                "source_locator": source_locator, "source_environment": "local",
@@ -1448,7 +1473,7 @@ class Workspace:
             if not source.is_dir() or not any(item.is_file() and visible(item) for item in _tree(source)):
                 raise WorkspaceError("没有可推广的草稿交付文件。")
             target = source if in_place else self._safe(f"{self.v.formal}/{task_id}")
-            completed_relative = f"{TASKS}/completed/{task_id}.md"
+            completed_relative = f"{self.tasks_dir}/completed/{task_id}.md"
             if self._safe(completed_relative).exists():
                 raise WorkspaceError("已存在同 ID 的完成任务卡。", 409)
             checksum = fingerprint(source) if in_place else self._copy_verified(source, target)
@@ -1494,7 +1519,7 @@ class Workspace:
                 directory = self._safe(f"{prefix}/{task_id}")
                 if directory.exists() and any(item.is_file() for item in _tree(directory)):
                     raise WorkspaceError("已有交付文件的任务不能按未交付关闭，请晋级正式交付。" if undelivered else "存在交付文件时必须登记为 delivery 并使用推广完成。")
-            completed_relative = f"{TASKS}/completed/{task_id}.md"
+            completed_relative = f"{self.tasks_dir}/completed/{task_id}.md"
             if self._safe(completed_relative).exists():
                 raise WorkspaceError("已存在同 ID 的完成任务卡。", 409)
             stamp = _now()
@@ -1592,7 +1617,7 @@ class Workspace:
             "\n" + self._w("久未更新：进行中且超过 {days} 天没有更新。", days=STALE_ACTIVE_DAYS) if is_stale(task) else "")
 
     def _card_path(self, task: dict) -> str:
-        return str(self.docs / TASKS / ("completed" if task["status"] == "completed" else "active") / f"{task['id']}.md")
+        return str(self.docs / self.tasks_dir / ("completed" if task["status"] == "completed" else "active") / f"{task['id']}.md")
 
     def build_context(self, payload: dict) -> dict:
         """The shared six-part prompt of the full workbench; only its 任务 part is user-editable."""

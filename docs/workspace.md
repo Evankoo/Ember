@@ -16,15 +16,17 @@
   app/                 程序与安装记录
 ~/Ember文档/
   项目/<id>/项目看板.md  项目说明（总览 / 工作位置与入口 / 范围与要求 / 当前阶段 / 时间线）
-  tasks/active/        活跃、等待确认或阻碍中的任务卡
-  tasks/completed/     已完成任务卡
-  任务资料/<task_id>/   每项任务的输入快照
+  任务卡/active/        活跃、等待确认或阻碍中的任务卡
+  任务卡/completed/     已完成任务卡
+  输入/<task_id>/   每项任务的输入快照
   交付/<task_id>/  每项任务一个交付文件夹，草稿或正式看任务卡（0.25.1 起；0.25.0 建的在 交付/任务/，原地保留）
   交付/草稿/ 交付/正式交付/  0.25.0 以前的任务，原地保留
   Inbox/               本地待分类来源
   管理中心/整理记录/     已保存的检视报告
   管理中心/运行状态/     重要事项与 Inbox 标签
 ```
+
+0.27.0 以前的文档库用 `tasks/` 和 `任务资料/`（英文 `tasks/`），照常读写；运行 `ember upgrade` 会先备份任务卡，再改成 `任务卡/` 和 `输入/`（英文 `Tasks/`），并改好任务卡上的路径。新旧文件夹同时存在时停止，不做改动。
 
 Finder 生成的 `.DS_Store` 等隐藏文件不会被当成资料。旧版单目录工作区请用 `ember migrate-layout <旧文件夹> ~/Ember` 复制迁移；原文件夹保持不动。
 
@@ -36,7 +38,7 @@ Finder 生成的 `.DS_Store` 等隐藏文件不会被当成资料。旧版单目
 
 ## 语言
 
-工作区分中文和英文两种，在创建时选定，之后不能更改：`ember-init` 的第一个问题用中英双语请你选择，`ember init` 用 `--language zh|en` 指定（不带时在终端询问）。语言记在系统目录 `config/workspace.json` 的 `language`；没有这一项的工作区按中文处理，与 0.21.0 以前完全一致。英文工作区的文档库默认是 `~/EmberDocs`，文件夹为 `Inputs/`、`Deliverables/`、`Projects/<id>/Project.md`、`Inbox/`、`Admin/`，任务卡标题为 Goal / Description / Current Result / Next Steps / Execution Log，规则文件、自带 Skill、提示词和工作台界面也都是英文；英文任务标题最长 60 个字符，项目分类最长 40 个字符。
+工作区分中文和英文两种，在创建时选定，之后不能更改：`ember-init` 的第一个问题用中英双语请你选择，`ember init` 用 `--language zh|en` 指定（不带时在终端询问）。语言记在系统目录 `config/workspace.json` 的 `language`；没有这一项的工作区按中文处理，与 0.21.0 以前完全一致。英文工作区的文档库默认是 `~/EmberDocs`，文件夹为 `Tasks/`、`Inputs/`、`Deliverables/`、`Projects/<id>/Project.md`、`Inbox/`、`Admin/`，任务卡标题为 Goal / Description / Current Result / Next Steps / Execution Log，规则文件、自带 Skill、提示词和工作台界面也都是英文；英文任务标题最长 60 个字符，项目分类最长 40 个字符。
 
 ## 项目与工作目录
 

@@ -130,7 +130,7 @@ class BootstrapTests(unittest.TestCase):
         workspace = Workspace(self.root / "data")
         self.assertEqual(Path(receipt["app_dir"]), workspace.path / "app")
         self.assertEqual(Path(receipt["documents"]), workspace.docs)
-        self.assertEqual(sorted(p.name for p in workspace.docs.iterdir()), ["Inbox", "tasks", "交付", "任务资料", "管理中心", "项目"])
+        self.assertEqual(sorted(p.name for p in workspace.docs.iterdir()), ["Inbox", "交付", "任务卡", "管理中心", "输入", "项目"])
         self.assertTrue((workspace.docs / "项目/ember/项目看板.md").is_file())
         self.assertFalse((workspace.path / "tasks").exists())
         self.assertTrue((workspace.path / "app/installation-report.md").is_file())

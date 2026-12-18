@@ -19,7 +19,7 @@ def legacy_workspace(root: Path) -> Path:
     # The example keeps each delivery in 交付/<task_id>/; 0.10 split them into draft and formal folders.
     renames = {f"交付/{task}": f"delivery/{'formal' if task in FINAL_EXAMPLES else 'draft'}/{task}"
                for task in ("autumn-plan", "chenyu-line", "pricing-template", *FINAL_EXAMPLES)}
-    renames.update({"任务资料": "inputs", "Inbox": "inbox", "管理中心/整理记录": "reports"})
+    renames.update({"任务卡": "tasks", "输入": "inputs", "Inbox": "inbox", "管理中心/整理记录": "reports"})
     for base in (source.path, source.docs):
         for path in base.rglob("*"):
             if not path.is_file():
@@ -57,7 +57,7 @@ class MigrateTests(unittest.TestCase):
 
     def test_legacy_locators_map_to_chinese_folders(self):
         self.assertEqual(legacy_path("delivery/formal/a/b.md"), "交付/正式交付/a/b.md")
-        self.assertEqual(legacy_path("inputs/a/"), "任务资料/a/")
+        self.assertEqual(legacy_path("inputs/a/"), "输入/a/")
         self.assertEqual(legacy_path("workbench:text-entry"), "workbench:text-entry")
 
     def test_old_workspace_is_copied_and_left_untouched(self):
@@ -70,7 +70,7 @@ class MigrateTests(unittest.TestCase):
         self.assertEqual({p: p.read_bytes() for p in old.rglob("*") if p.is_file()}, before)
         workspace = Workspace(self.root / "Ember")
         self.assertEqual(workspace.docs, (self.root / "Ember文档").resolve())
-        card = (workspace.docs / "tasks/completed/may-plan.md").read_text()
+        card = (workspace.docs / "任务卡/completed/may-plan.md").read_text()
         self.assertIn("folder: 交付/正式交付/may-plan", card)
         self.assertIn("(<../../交付/正式交付/may-plan/>)", card)
         self.assertEqual(json.loads((workspace.path / "config/workspace.json").read_text())["migrated_from"], str(old.resolve()))

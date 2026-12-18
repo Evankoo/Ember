@@ -52,10 +52,10 @@ class LanguageTests(unittest.TestCase):
         workspace.initialize()
         self.assertEqual((workspace.language, workspace.docs.name), ("zh", "Ember文档"))
         self.assertNotIn("language", json.loads((workspace.path / "config/workspace.json").read_text()))
-        for folder in ("任务资料", "交付", "项目", "管理中心/整理记录"):
+        for folder in ("输入", "交付", "项目", "管理中心/整理记录"):
             self.assertTrue((workspace.docs / folder).is_dir(), folder)
         task = workspace.create_task({"title": "写方案", "project": "independent", "goal": "形成方案"})
-        card = (workspace.docs / "tasks/active" / f"{task['id']}.md").read_text()
+        card = (workspace.docs / "任务卡/active" / f"{task['id']}.md").read_text()
         self.assertIn("## 任务目标", card)
         self.assertIn("用户创建任务；初始状态 active。", card)
 
@@ -73,7 +73,7 @@ class LanguageTests(unittest.TestCase):
         workspace.update_task(task["id"], {"current": "Draft written."})
         workspace.promote_task(task["id"], {"confirmation": True})
         self.assertTrue((workspace.docs / "Deliverables" / task["id"] / "draft.md").is_file())
-        card = (workspace.docs / "tasks/completed" / f"{task['id']}.md").read_text()
+        card = (workspace.docs / "Tasks/completed" / f"{task['id']}.md").read_text()
         for heading in ("## Goal", "## Description", "## Current Result", "## Execution Log", "[Open task folder]"):
             self.assertIn(heading, card)
         self.assertEqual(chinese_files(workspace.docs), [])

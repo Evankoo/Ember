@@ -76,7 +76,7 @@ class HTTPTests(unittest.TestCase):
                 self.data("/api/reveal", "POST", {"id": "交付/autumn-plan/秋季内容方案V0.2草稿.md"})
                 self.assertIn(str(draft), popen.call_args.args[0])
                 self.data("/api/reveal", "POST", {"task_id": "autumn-plan", "folder": "input", "mode": "open"})
-                self.assertEqual(Path(start.call_args.args[0]), self.docs / "任务资料/autumn-plan")
+                self.assertEqual(Path(start.call_args.args[0]), self.docs / "输入/autumn-plan")
             return
         with patch("ember.server.subprocess.run") as run:
             run.return_value.returncode = 0
@@ -85,7 +85,7 @@ class HTTPTests(unittest.TestCase):
             draft = self.docs / "交付/autumn-plan/秋季内容方案V0.2草稿.md"
             self.assertEqual(Path(run.call_args.args[0][-1]), draft if sys.platform == "darwin" else draft.parent)
             self.data("/api/reveal", "POST", {"task_id": "autumn-plan", "folder": "input", "mode": "open"})
-            self.assertEqual(Path(run.call_args.args[0][-1]), self.docs / "任务资料/autumn-plan")
+            self.assertEqual(Path(run.call_args.args[0][-1]), self.docs / "输入/autumn-plan")
             for payload in ({"id": "../config/projects.json"}, {"id": "/etc/passwd"}, {"task_id": "autumn-plan", "folder": "../.."},
                             {"project": "chenyu", "location": "/"}, {"id": "交付/autumn-plan/秋季内容方案V0.2草稿.md", "mode": "run"}):
                 self.assertGreaterEqual(self.request("/api/reveal", "POST", payload)[0], 400, payload)
@@ -166,7 +166,7 @@ class HTTPTests(unittest.TestCase):
         source = "交付/may-plan/五月内容方案V1.0.md"
         result = self.data(f"/api/tasks/{identifier}/references", "POST", {"path": source, "purpose": "复用已交付资料"})
         self.assertEqual(result["storage"], "reference")
-        self.assertFalse((self.docs / "任务资料" / identifier).exists())
+        self.assertFalse((self.docs / "输入" / identifier).exists())
         self.assertEqual(self.request(f"/api/tasks/{identifier}/complete", "POST", {"confirmation": False})[0], 400)
         self.data(f"/api/tasks/{identifier}", "POST", {"current": "已核对引用", "log_entry": "无需独立文件"})
         self.data(f"/api/tasks/{identifier}/complete", "POST", {"confirmation": True})
@@ -215,14 +215,14 @@ class HTTPTests(unittest.TestCase):
         saved = next(x for x in reloaded["tasks"] if x["id"] == identifier)
         self.assertEqual(saved["status"], "completed")
         self.assertEqual(saved["current"], "已保存结果")
-        self.assertTrue((self.docs / "tasks/completed" / (identifier + ".md")).is_file())
+        self.assertTrue((self.docs / "任务卡/completed" / (identifier + ".md")).is_file())
         self.assertEqual((self.docs / "交付" / identifier / "产物.md").read_text(), "完整产物")
 
     def test_execution_metadata_is_persisted_through_existing_task_routes(self):
         task = self.data("/api/tasks", "POST", {"title": "AI 工具登记", "goal": "如实记录", "executor": "codex", "skills_used": ["ember"]})
         identifier = task["id"]
         self.data(f"/api/tasks/{identifier}", "POST", {"executor": "opencode", "skills_used": ["example-skill"]})
-        path = self.docs / f"tasks/active/{identifier}.md"
+        path = self.docs / f"任务卡/active/{identifier}.md"
         metadata = yaml.safe_load(path.read_text().split("---", 2)[1])
         self.assertEqual(metadata["executor"], "opencode")
         self.assertEqual(metadata["skills_used"], ["ember", "example-skill"])

@@ -15,8 +15,8 @@ The folder holding this file is Ember's **system folder** on this computer (defa
 | Task creation template | system folder templates/task-card.md |
 | Program, installation receipt and report | system folder app/ |
 | Project/system source description | document library Projects/<id>/Project.md |
-| Active tasks | document library tasks/active/<task_id>.md |
-| Completed tasks | document library tasks/completed/<task_id>.md |
+| Active tasks | document library Tasks/active/<task_id>.md |
+| Completed tasks | document library Tasks/completed/<task_id>.md |
 | Task inputs | document library Inputs/<task_id>/ |
 | User deliverables (draft and final) | document library Deliverables/<task_id>/, stage in the card's delivery.state |
 | Older tasks' drafts and finals | document library Deliverables/Drafts/<task_id>/, Deliverables/Final/<task_id>/ (read-only compatibility) |
