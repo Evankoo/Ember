@@ -8,7 +8,7 @@
 - **任务卡**：Markdown 正文按“任务目标、任务描述、当前结果、下一步、执行日志”排列；可登记实际执行工具和使用的 Skill；任务线只引用关联任务，不搬动原任务。
 - **资料与交付**：输入快照带来源、大小和 SHA-256；已有资料可登记为引用而不复制；每项任务一个交付文件夹，确认后在原处标为正式交付并完成任务（0.25.0 以前的草稿仍复制校验到正式目录）。
 - **AI 上下文**：从所选任务构造给 AI 的上下文，可单独复制，或明确确认后打开本机已登记的软件；不调用模型，不自动发送。
-- **五个 Skill**：`ember-init` 分步安装并建立真实首任务，`ember` 在任意目录续接日常工作，`ember-project` 查重并确认后建项目，`ember-review` 做每周整理或所选任务整理（保存建议报告，逐项确认后晋级或收口），`ember-skill-authoring` 按统一结构编写并登记用户自己的 Skill。0.22.0 以前建立的工作区用 `ember add-skills` 补装后两个。
+- **六个 Skill**：`ember-init` 分步安装并建立真实首任务，`ember` 在任意目录续接日常工作，`ember-project` 查重并确认后建项目，`ember-review` 做每周整理或所选任务整理（保存建议报告，逐项确认后晋级或收口），`ember-skill-authoring` 按统一结构编写并登记用户自己的 Skill，`poster-from-references` 去设计网站找参考做新风格海报，并按版权规则处理参考图和字体。旧工作区缺少的自带 Skill 由 `ember upgrade` 或 `ember add-skills` 补装。
 - **本机登记**：默认工作区记在 `~/.config/ember/workspace.json`，本机软件清单记在 `~/.config/ember/executors.json`；两者都不在工作区里。
 
 ## 与完整版的差异

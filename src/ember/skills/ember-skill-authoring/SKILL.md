@@ -1,6 +1,6 @@
 ---
 name: ember-skill-authoring
-version: 1.0.0
+version: 1.0.1
 description: 为本机余烬新建或修改用户自己的 Skill。用户说“做一个 Skill”“把这套做法写成 Skill”或要改自己的 Skill 时使用：先查有没有已覆盖的 Skill，再按统一结构写 SKILL.md、登记到 manifest 与 Resolver，并逐项验证。不改余烬自带的 Skill；一次性的操作写进任务卡，不写 Skill。
 triggers: [做一个 Skill, 写一个 Skill, 新建 Skill, 把这套做法写成 Skill, 修改我的 Skill, 登记 Skill]
 tools: [read_file, write_file, terminal]
@@ -14,7 +14,7 @@ writes_pages: false
 
 - Skill 是给 AI 工具读的操作说明，规定一类重复工作怎么做；只写会反复用到的流程。
 - 用户自己的 Skill 放在系统目录 `.agents/skills/<name>/`，并登记到 `skills/manifest.json` 与 `skills/RESOLVER.md`，两处缺一处 AI 就找不到。
-- 不改余烬自带的 Skill（`ember-init`、`ember`、`ember-project`、`ember-review`、`ember-skill-authoring`）。需要不同做法时新建自己的 Skill。
+- 不改余烬自带的 Skill（`ember-init`、`ember`、`ember-project`、`ember-review`、`ember-skill-authoring`、`poster-from-references`）。需要不同做法时新建自己的 Skill。
 - 规则以系统目录 `AGENTS.md` 为准，Skill 里回指即可，不重写一套任务规则。
 - 写入前把方案给用户看；用户确认后才写文件和改登记。
 

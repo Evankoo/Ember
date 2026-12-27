@@ -23,7 +23,8 @@
    "018a38df4b11a90a9674468d4a4720e88e9fd3a2256435c775c42acc558811d6"
   ],
   ".agents/skills/ember-skill-authoring/SKILL.md": [
-   "04dd3b2fce571edc3b8fba87e95e7d85983cf6758998c09c0252e786ec01bea7"
+   "04dd3b2fce571edc3b8fba87e95e7d85983cf6758998c09c0252e786ec01bea7",
+   "ad7893f43ec2822e17c77e9178be7ee6e860a6ff88e1d4a234bfdb5f450b91df"
   ],
   ".agents/skills/ember-skill-authoring/agents/openai.yaml": [
    "2cc3b048ae4369faa59cabf5820a3d26ecc07fc602d753a287c1dc322861eae9"
@@ -38,6 +39,21 @@
   ],
   ".agents/skills/ember/agents/openai.yaml": [
    "acda56db8aab87d6b9e6a7dfbf55c3f957a6e2f11717b99e04bc0cf9665fba2d"
+  ],
+  ".agents/skills/poster-from-references/SKILL.md": [
+   "1dcc272092bf5744b729a302215a1a587d5f231dc8e5937724dfaee0a3c6570e"
+  ],
+  ".agents/skills/poster-from-references/agents/openai.yaml": [
+   "185042db825df045f6655ccd1d7b2faa9eac3a075ad36f0621d3775632633011"
+  ],
+  ".agents/skills/poster-from-references/references/style-brief-template.md": [
+   "dbddefe899227f1bfa22fe35182129abe2e5dcf1427f4d4738469b0941b03540"
+  ],
+  ".agents/skills/poster-from-references/scripts/check_fonts.py": [
+   "327eed45d73c02b5163213f82415417b7e36990fb2f3b035cf66ea588e4d4dea"
+  ],
+  ".agents/skills/poster-from-references/scripts/find_refs.py": [
+   "65ae0503fd6a5b2eda95aae56ac8ff914ad15cb58eaa1acb4d902a046591b0b3"
   ],
   "AGENTS.md": [
    "2a1e79d5ba213065ca8fd87f872d64d4be8a0444efefb56153c2793c83a5a1ee",
@@ -66,9 +82,11 @@
    "b28b5d2652ac0e29072aae10c369c3bbad569c85ab53ed0db08872fc9b5101d7",
    "be26456c7c2124be7c616628c80f809a564fbe98dc8935b3ac75479ac517f2f6",
    "c262a579ccccd542aaa273a08815faf32ba4ec5800a95167c3cc040744a4c6f2",
+   "d67dbd928370a1ed7361302368b8f8f6ee6da8b468b0e84195d6bef590709466",
    "db8ff6e557417cbee0c294034e5ae7176e074f7ddb7e22acf20b8945a4c6d9c2",
    "ea7fa11f27a6c29d2387eb5db2b1c98bf3af8f7da39f5e685b55a0d8967b5972",
    "f256fb7add76938812829a07b847c22a92278108cc9a54cc3a90bef5555d0639",
+   "f965b7f772368ac6505f05902865736a27529056d59a14fc04cab80c019e80e7",
    "fcbba6a2dd877008a19b9b55a8128263e0718484049448c84928ba0588480983"
   ],
   "SOUL.md": [
@@ -108,7 +126,8 @@
    "20cf05f5135a9d774c630cd752f01f498c40fb6396c4fffe4db70b91a6f8f375"
   ],
   ".agents/skills/ember-skill-authoring/SKILL.md": [
-   "20d019959df0f1fcc931c4257ded90427df307ae63a439e8db9560b7a799ac22"
+   "20d019959df0f1fcc931c4257ded90427df307ae63a439e8db9560b7a799ac22",
+   "d3c82952142c4da4c6394ba46bb99977968a9012289d382a1b8b71e16efb63b1"
   ],
   ".agents/skills/ember-skill-authoring/agents/openai.yaml": [
    "fc612e0b18cd8949027803838d4160b3495015cbe7615b7ce33872a306aba1f3"
@@ -125,6 +144,21 @@
   ".agents/skills/ember/agents/openai.yaml": [
    "4c893cc6acc63a9fe48e1337946043a2c9450455de3ecd8d6662dd7c8ce34782",
    "acda56db8aab87d6b9e6a7dfbf55c3f957a6e2f11717b99e04bc0cf9665fba2d"
+  ],
+  ".agents/skills/poster-from-references/SKILL.md": [
+   "3b37a1df3123549a8ff46bc9edd73511309fa61aedd1bbe6ade96a09fd693603"
+  ],
+  ".agents/skills/poster-from-references/agents/openai.yaml": [
+   "5f5bfda85e24df797f0d6637eb4e5236f79b8df861296a4070d92d991b9fee02"
+  ],
+  ".agents/skills/poster-from-references/references/style-brief-template.md": [
+   "81ac6e9d541601d2047468f0bc17d5baf74636cd1172fe8595bf3a3de7d36c19"
+  ],
+  ".agents/skills/poster-from-references/scripts/check_fonts.py": [
+   "327eed45d73c02b5163213f82415417b7e36990fb2f3b035cf66ea588e4d4dea"
+  ],
+  ".agents/skills/poster-from-references/scripts/find_refs.py": [
+   "65ae0503fd6a5b2eda95aae56ac8ff914ad15cb58eaa1acb4d902a046591b0b3"
   ],
   "AGENTS.md": [
    "01be15588d693b13d8fb1c98bafbe6c0e0920534e3d9e47d06ea424aa1e9a19b",
@@ -152,10 +186,12 @@
    "6843e5f3de0f66e43c88b3462582780ba2e4d0cc925e8b35ce7be3064c995f58",
    "6ebf4fae38d01611fd5b2a642bdfffd65e7ab3001fe9d4e877c93263eb5fe335",
    "852dcf46088b0930e837bc72ebd43bfb4499a0da0fe339aff6a6a15c7516b5bf",
+   "a62e3c61ddd5a10f8d240f2e07e45ec953098a8176dd76a34379ceb42d9c6457",
    "aae3409689be304da57149fe1f192a88ab8c376530508d478e5f52fb6abd78d3",
    "aba5b8669db871fce72f84111b7306f6ee11d1ab2729cc43238fbc28108dc682",
    "ad236b894d2cf0274fa12949d718b9c1fca1a68d8b5adb146afe05b506514d75",
    "b95276f4fea3d660a37d2ecbe4315abd29dd879009b262d9d33435e62e9910b4",
+   "bd9dc0e462848983f64d163a0a9d4cba78e873146b5bac2dd82537b1649584dc",
    "bda42effb1c4854d80f6c89655b654a70e002039ef537706674e043acd33ff87",
    "c7b7301cb2d0c2d0affb12e4295fad454ce461f5a59cda3b54e354db8eb086b3",
    "db8ff6e557417cbee0c294034e5ae7176e074f7ddb7e22acf20b8945a4c6d9c2",

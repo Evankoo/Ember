@@ -1,0 +1,4 @@
+interface:
+  display_name: "找模板做海报"
+  short_description: "先找设计参考、避开已有海报的画法，再做成新风格海报，参考图和字体按版权规则处理"
+  default_prompt: "使用 $poster-from-references 找几张设计参考，给我做一张新风格的海报；先问我标题、文案和尺寸。"

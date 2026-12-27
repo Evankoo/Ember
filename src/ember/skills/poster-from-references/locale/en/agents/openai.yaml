@@ -1,0 +1,4 @@
+interface:
+  display_name: "Posters From References"
+  short_description: "Find design references, avoid the look of existing posters, and make a poster in a new style under copyright rules"
+  default_prompt: "Use $poster-from-references to find design references and make me a poster in a new style; ask me for the title, words and size first."

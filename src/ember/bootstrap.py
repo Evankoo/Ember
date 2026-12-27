@@ -14,9 +14,10 @@ INIT_ROOT_ROUTE = "| 首次安装 Skill | 系统目录 .agents/skills/ember-init
 LOCALE = "locale"
 BUNDLED_SKILLS = (("ember-init", "首次安装、新手实操与确认完成后的引导清理"), ("ember", "按系统规则处理日常任务、资料与交付"),
                   ("ember-project", "确认建项方案，登记业务项目或系统工作区"), ("ember-review", "每周整理与所选任务整理，确认后晋级或收口"),
-                  ("ember-skill-authoring", "按统一结构新建或修改用户自己的 Skill 并登记"))
-# Added in 0.22.0: workspaces created earlier may lack them, so they are checked only once registered.
-OPTIONAL_SKILLS = ("ember-review", "ember-skill-authoring")
+                  ("ember-skill-authoring", "按统一结构新建或修改用户自己的 Skill 并登记"),
+                  ("poster-from-references", "去设计网站找参考，做新风格的海报，并按版权规则处理参考图和字体"))
+# Added in 0.22.0 and 0.29.0: workspaces created earlier may lack them, so they are checked only once registered.
+OPTIONAL_SKILLS = ("ember-review", "ember-skill-authoring", "poster-from-references")
 
 
 def init_routes(language: str = lang.DEFAULT) -> tuple[str, str]:
@@ -64,7 +65,7 @@ def install_workspace_contract(workspace):
         workspace._write_json("config/workspace.json", {"name": workspace._w("余烬")}, new=True)
 
 
-RESOLVER = ("# Skills Resolver\n\n- 首次安装或建立新工作区：读取 [ember-init](../.agents/skills/ember-init/SKILL.md)。\n- 日常任务入口与只读检索：读取 [ember](../.agents/skills/ember/SKILL.md)，先判断是否需要任务卡；跟随系统级 [AGENTS.md](../AGENTS.md)、项目说明与原任务。\n- 新建业务项目或系统工作区：读取 [ember-project](../.agents/skills/ember-project/SKILL.md)，先查重、展示方案并取得确认；不迁移资料或重分配任务。\n- 每周整理或整理所选任务：读取 [ember-review](../.agents/skills/ember-review/SKILL.md)，只保存建议报告，逐项确认后晋级或收口。\n- 新建或修改自己的 Skill：读取 [ember-skill-authoring](../.agents/skills/ember-skill-authoring/SKILL.md)，不改自带 Skill。\n- 其他业务 Skill 只在实际需要且可用时调用，不随余烬安装。\n- 初始化 Skill 不重置、迁移或升级现有工作区。\n")
+RESOLVER = ("# Skills Resolver\n\n- 首次安装或建立新工作区：读取 [ember-init](../.agents/skills/ember-init/SKILL.md)。\n- 日常任务入口与只读检索：读取 [ember](../.agents/skills/ember/SKILL.md)，先判断是否需要任务卡；跟随系统级 [AGENTS.md](../AGENTS.md)、项目说明与原任务。\n- 新建业务项目或系统工作区：读取 [ember-project](../.agents/skills/ember-project/SKILL.md)，先查重、展示方案并取得确认；不迁移资料或重分配任务。\n- 每周整理或整理所选任务：读取 [ember-review](../.agents/skills/ember-review/SKILL.md)，只保存建议报告，逐项确认后晋级或收口。\n- 新建或修改自己的 Skill：读取 [ember-skill-authoring](../.agents/skills/ember-skill-authoring/SKILL.md)，不改自带 Skill。\n- 找模板做海报或换个风格做海报：读取 [poster-from-references](../.agents/skills/poster-from-references/SKILL.md)，先找参考、避开重复，再按版权规则做图。\n- 其他业务 Skill 只在实际需要且可用时调用，不随余烬安装。\n- 初始化 Skill 不重置、迁移或升级现有工作区。\n")
 
 
 def skill_route(name: str, language: str = lang.DEFAULT) -> str:

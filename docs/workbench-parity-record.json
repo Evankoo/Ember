@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "checked_at": "2026-12-18T10:38:26+00:00",
-  "source_commit": "4f4d527971a16b66bc6ffb75144800cfec945ccc",
+  "checked_at": "2026-12-27T16:55:50+00:00",
+  "source_commit": "aeb646d2c0f31c5a705fd7777cfe2b93d9d76b70",
   "ui_sha256": "80bccefad74852d1605347fb6e308ad97d9a9bd25fc280f4bf242855cc121886",
   "pages": [
     "home",
@@ -22,5 +22,5 @@
     390
   ],
   "pending": 0,
-  "intentional": 107
+  "intentional": 113
 }

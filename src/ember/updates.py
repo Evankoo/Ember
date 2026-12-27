@@ -112,7 +112,7 @@ def update_prompt(workspace, latest: str) -> dict:
         ])),
         w(f"只从上面两个官方地址下载，先试 GitHub，打不开再用国内下载源；下载后用同一来源给出的 SHA256 核对，不一致就停止；解压后取其中的 `{wheel}` 作为程序包。动手前先把系统目录和文档库各复制一份带日期的备份，告诉用户备份位置。"
         "停止正在运行的工作台服务后，用上面的程序 Python 执行 `-m pip install --upgrade <程序包>`；再运行 `-m ember install-skill`（不带参数）更新已登记的 AI 工具日常 Skill。"
-        "再用程序 Python 运行 `-m ember upgrade --rules-only`：它把系统目录里没改过的规则文件与自带 Skill（`ember`、`ember-project`、`ember-review`、`ember-skill-authoring`）备份后换成新版，并补装缺少的自带 Skill；对它列出的用户改过的文件，逐个比较新版官方文本，说明差异并取得用户确认后再合并，不确认的保持原样。"
+        "再用程序 Python 运行 `-m ember upgrade --rules-only`：它把系统目录里没改过的规则文件与自带 Skill（`ember`、`ember-project`、`ember-review`、`ember-skill-authoring`、`poster-from-references`）备份后换成新版，并补装缺少的自带 Skill；对它列出的用户改过的文件，逐个比较新版官方文本，说明差异并取得用户确认后再合并，不确认的保持原样。"
         "初始化 Skill `ember-init` 只用于首次安装，确认完成后会从系统目录移除：已移除的不恢复，也不装进 AI 工具的 Skill 目录。"
         "若 `ember check` 提示旧版单目录工作区，先说明 `ember migrate-layout` 的作用并取得确认再迁移。不删除任务、资料或交付，不修改模型、账号或权限配置。")
         + (w(f"这次同时把程序移进系统目录：新版程序包不装进 {outside}，而是用 Python 3.10+ 在 `{workspace.path / 'app' / '.venv'}` 新建环境后装入；"

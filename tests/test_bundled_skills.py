@@ -1,4 +1,4 @@
-"""The review and Skill-authoring Skills ship with new workspaces and can be added to older ones."""
+"""The review, Skill-authoring and poster Skills ship with new workspaces and can be added to older ones."""
 import json
 from pathlib import Path
 import re
@@ -9,6 +9,7 @@ import unittest
 from ember.bootstrap import OPTIONAL_SKILLS, add_bundled_skills, skill_route, verify_workspace_contract
 from ember.cli import main
 from ember.store import Workspace, WorkspaceError
+from ember.upgrade import upgrade
 
 HAN = re.compile(r"[一-鿿]")
 
@@ -37,7 +38,7 @@ class BundledSkillTests(unittest.TestCase):
         for name in OPTIONAL_SKILLS:
             shutil.rmtree(workspace.path / ".agents/skills" / name)
 
-    def test_new_workspaces_register_and_route_both_skills(self):
+    def test_new_workspaces_register_and_route_the_optional_skills(self):
         for language in ("zh", "en"):
             workspace = self.workspace(language)
             names = verify_workspace_contract(workspace)["skills"]
@@ -60,13 +61,28 @@ class BundledSkillTests(unittest.TestCase):
         self.assertEqual(verify_workspace_contract(workspace)["skills"], ["ember-init", "ember", "ember-project"])
         result = add_bundled_skills(workspace)
         self.assertEqual(result, {"added": list(OPTIONAL_SKILLS), "already_present": []})
-        self.assertEqual(verify_workspace_contract(workspace)["skills"][-2:], list(OPTIONAL_SKILLS))
+        self.assertEqual(verify_workspace_contract(workspace)["skills"][-len(OPTIONAL_SKILLS):], list(OPTIONAL_SKILLS))
         resolver = (workspace.path / "skills/RESOLVER.md").read_text().splitlines()
         project = next(index for index, line in enumerate(resolver) if "/ember-project/" in line)
-        self.assertEqual(resolver[project + 1:project + 3], [skill_route(name) for name in OPTIONAL_SKILLS])
+        self.assertEqual(resolver[project + 1:project + 1 + len(OPTIONAL_SKILLS)], [skill_route(name) for name in OPTIONAL_SKILLS])
         before = {path: path.read_bytes() for path in workspace.path.rglob("*") if path.is_file()}
         self.assertEqual(add_bundled_skills(workspace), {"added": [], "already_present": list(OPTIONAL_SKILLS)})
         self.assertEqual(before, {path: path.read_bytes() for path in workspace.path.rglob("*") if path.is_file()})
+
+    def test_an_upgrade_from_0_28_adds_only_the_poster_skill(self):
+        for language in ("zh", "en"):
+            workspace = self.workspace(language)
+            name = "poster-from-references"
+            manifest = workspace._json("skills/manifest.json")
+            manifest["skills"] = [item for item in manifest["skills"] if item["name"] != name]
+            (workspace.path / "skills/manifest.json").write_text(json.dumps(manifest, ensure_ascii=False), encoding="utf-8")
+            resolver = workspace.path / "skills/RESOLVER.md"
+            resolver.write_text(resolver.read_text(encoding="utf-8").replace(skill_route(name, language) + "\n", ""), encoding="utf-8")
+            shutil.rmtree(workspace.path / ".agents/skills" / name)
+            result = upgrade(workspace)
+            self.assertEqual((result["skills_added"], result["updated"], result["kept"]), ([name], [], []))
+            self.assertIn(skill_route(name, language), resolver.read_text(encoding="utf-8").splitlines())
+            self.assertTrue((workspace.path / ".agents/skills" / name / "scripts/find_refs.py").is_file())
 
     def test_adding_never_overwrites_an_unregistered_folder(self):
         workspace = self.workspace()
@@ -89,7 +105,7 @@ class BundledSkillTests(unittest.TestCase):
         workspace = self.workspace()
         self.make_old(workspace)
         self.assertEqual(main(["add-skills", "--workspace", str(workspace.path)]), 0)
-        self.assertEqual(verify_workspace_contract(workspace)["skills"][-2:], list(OPTIONAL_SKILLS))
+        self.assertEqual(verify_workspace_contract(workspace)["skills"][-len(OPTIONAL_SKILLS):], list(OPTIONAL_SKILLS))
 
     def test_review_prompts_point_to_the_review_skill(self):
         for language, words in (("zh", "按它的步骤整理"), ("en", "review by its steps")):

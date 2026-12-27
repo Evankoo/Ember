@@ -1,6 +1,6 @@
 ---
 name: ember-skill-authoring
-version: 1.0.0
+version: 1.0.1
 description: Create or change the user's own Skills for this computer's Ember. Use it when the user says “make a Skill”, “turn this way of working into a Skill” or wants to change their own Skill. It first checks whether an existing Skill already covers it, then writes SKILL.md in the standard structure, registers it in the manifest and Resolver, and verifies item by item. It never changes Ember's bundled Skills; a one-off operation goes into a task card, not a Skill.
 triggers: [make a Skill, write a Skill, create a Skill, turn this way of working into a Skill, change my Skill, register a Skill]
 tools: [read_file, write_file, terminal]
@@ -14,7 +14,7 @@ writes_pages: false
 
 - A Skill is an operating guide for AI tools that sets how one kind of recurring work is done; write only processes that will be used again.
 - The user's own Skills live in the system folder's `.agents/skills/<name>/` and are registered in `skills/manifest.json` and `skills/RESOLVER.md`; with either missing, AI cannot find them.
-- Never change Ember's bundled Skills (`ember-init`, `ember`, `ember-project`, `ember-review`, `ember-skill-authoring`). When a different way is needed, create the user's own Skill.
+- Never change Ember's bundled Skills (`ember-init`, `ember`, `ember-project`, `ember-review`, `ember-skill-authoring`, `poster-from-references`). When a different way is needed, create the user's own Skill.
 - The system folder's `AGENTS.md` holds the rules; a Skill points back to it and never rewrites a set of task rules.
 - Show the plan to the user before writing; write files and change the registry only after the user confirms.
 
