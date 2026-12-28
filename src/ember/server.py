@@ -116,7 +116,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.json(result)
             elif path == "/api/health":
                 from .bootstrap import verify_workspace_contract
-                contract = verify_workspace_contract(self.server.workspace)
+                contract = verify_workspace_contract(self.server.workspace, repairable=True)
                 state = self.server.workspace.snapshot()
                 self.json({"status": "ready", "version": __version__, "tasks": len(state["tasks"]), "contract": contract})
             elif path == "/api/settings":
@@ -211,10 +211,10 @@ class Handler(BaseHTTPRequestHandler):
 
     def registered_skills(self):
         """The workspace's basic Skills as registered in its manifest; registration is not proof they can run."""
-        from .bootstrap import BUNDLED_SKILLS, verify_workspace_contract
-        verify_workspace_contract(self.server.workspace)
+        from .bootstrap import verify_workspace_contract
+        installed = verify_workspace_contract(self.server.workspace, repairable=True)["skills"]
         records = [item for item in self.server.workspace._json("skills/manifest.json").get("skills", [])
-                   if isinstance(item, dict) and item.get("name") in {name for name, _ in BUNDLED_SKILLS}
+                   if isinstance(item, dict) and item.get("name") in installed
                    and item.get("path") == f".agents/skills/{item['name']}/SKILL.md"]
         return [{"name": item["name"], "version": item.get("version", "未登记版本"), "purpose": item.get("purpose", ""), "registered": True} for item in records]
 

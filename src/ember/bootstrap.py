@@ -18,6 +18,10 @@ BUNDLED_SKILLS = (("ember-init", "首次安装、新手实操与确认完成后�
                   ("poster-from-references", "去设计网站找参考，做新风格的海报，并按版权规则处理参考图和字体"))
 # Added in 0.22.0 and 0.29.0: workspaces created earlier may lack them, so they are checked only once registered.
 OPTIONAL_SKILLS = ("ember-review", "ember-skill-authoring", "poster-from-references")
+REQUIRED_SKILLS = ("ember", "ember-project")
+# manifest.json lists here the optional Skills this workspace has already been given (since 0.29.1). One that is
+# listed but gone was deleted by the user, so an upgrade does not install it again; `ember add-skills` does.
+OFFERED = "offered_skills"
 
 
 def init_routes(language: str = lang.DEFAULT) -> tuple[str, str]:
@@ -58,7 +62,7 @@ def install_workspace_contract(workspace):
             workspace._atomic_text(f".agents/skills/{name}/" + relative, data.decode("utf-8"), new=True)
         header, _ = _parse_markdown(files["SKILL.md"].decode("utf-8"), name)
         skills.append({"name": name, "version": header["version"], "path": f".agents/skills/{name}/SKILL.md", "purpose": workspace._w(purpose)})
-    workspace._write_json("skills/manifest.json", {"version": 1, "skills": skills}, new=True)
+    workspace._write_json("skills/manifest.json", {"version": 1, "skills": skills, OFFERED: list(OPTIONAL_SKILLS)}, new=True)
     workspace._atomic_text("skills/RESOLVER.md", workspace._w(RESOLVER), new=True)
     # A user's chosen name is local data, not an installation default in source code.
     if not workspace._safe("config/workspace.json").exists():
@@ -77,70 +81,123 @@ def skill_route(name: str, language: str = lang.DEFAULT) -> str:
     raise KeyError(name)
 
 
-def add_bundled_skills(workspace) -> dict:
-    """Add bundled Skills an older workspace lacks; only adds, never overwrites a folder or entry."""
-    from .store import WorkspaceError, _parse_markdown
+def _registered(manifest) -> set:
+    return {item.get("name") for item in manifest.get("skills", []) if isinstance(item, dict)}
+
+
+def _entry(workspace, name: str) -> dict:
+    from .store import _parse_markdown
+    header, _ = _parse_markdown(skill_tree(name, workspace.language)["SKILL.md"].decode("utf-8"), name)
+    return {"name": name, "version": header["version"], "path": f".agents/skills/{name}/SKILL.md",
+            "purpose": workspace._w(dict(BUNDLED_SKILLS)[name])}
+
+
+def _add_routes(workspace, routes: list[str], names) -> list[str]:
+    missing = [line for line in (skill_route(name, workspace.language) for name in names) if line not in routes]
+    anchor = next((index for index, line in enumerate(routes) if "/ember-project/SKILL.md" in line), len(routes) - 1)
+    return routes[:anchor + 1] + missing + routes[anchor + 1:]
+
+
+def settle_deleted_skills(workspace) -> list[str]:
+    """Finish what deleting a bundled Skill's folder began, and return the names.
+
+    An optional Skill without its folder loses its entry and route.
+    A required Skill keeps or regains them, so the upgrade puts its files back.
+    """
     with workspace._lock:
-        verify_workspace_contract(workspace)
         manifest = workspace._json("skills/manifest.json")
-        registered = {item.get("name") for item in manifest.get("skills", []) if isinstance(item, dict)}
-        purposes = dict(BUNDLED_SKILLS)
-        added, present = [], []
+        before = _registered(manifest)
+        gone = [name for name in OPTIONAL_SKILLS
+                if name in before and not workspace._safe(f".agents/skills/{name}").exists()]
+        lost = [name for name in REQUIRED_SKILLS if name not in before]
+        if not gone and not lost:
+            return []
+        skills = [item for item in manifest.get("skills", []) if not (isinstance(item, dict) and item.get("name") in gone)]
+        manifest["skills"] = skills + [_entry(workspace, name) for name in lost]
+        offered = manifest.get(OFFERED, [])
+        manifest[OFFERED] = [name for name in OPTIONAL_SKILLS if name in offered or name in gone]
+        routes = [line for line in workspace._text("skills/RESOLVER.md").rstrip("\n").splitlines()
+                  if not any(f"/{name}/SKILL.md" in line for name in gone)]
+        workspace._atomic_text("skills/RESOLVER.md", "\n".join(_add_routes(workspace, routes, lost)) + "\n")
+        workspace._write_json("skills/manifest.json", manifest)
+        return gone
+
+
+def add_bundled_skills(workspace, *, restore: bool = True) -> dict:
+    """Add bundled Skills the workspace lacks; only adds, never overwrites a folder or entry.
+
+    With restore=False (an upgrade) the ones the user deleted stay deleted.
+    """
+    from .store import WorkspaceError
+    with workspace._lock:
+        verify_workspace_contract(workspace, repairable=True)
+        settle_deleted_skills(workspace)
+        manifest = workspace._json("skills/manifest.json")
+        registered, offered = _registered(manifest), manifest.get(OFFERED, [])
+        added, present, deleted = [], [], []
         for name in OPTIONAL_SKILLS:
             if name in registered:
                 present.append(name)
                 continue
+            if name in offered and not restore:
+                deleted.append(name)
+                continue
             if workspace._safe(f".agents/skills/{name}").exists():
                 raise WorkspaceError(f"系统目录已有未登记的 .agents/skills/{name}，未覆盖；请先比较后自行登记或改名。", 409)
-            files = skill_tree(name, workspace.language)
-            for relative, data in files.items():
+            for relative, data in skill_tree(name, workspace.language).items():
                 workspace._atomic_text(f".agents/skills/{name}/" + relative, data.decode("utf-8"), new=True)
-            header, _ = _parse_markdown(files["SKILL.md"].decode("utf-8"), name)
-            manifest.setdefault("skills", []).append({"name": name, "version": header["version"], "path": f".agents/skills/{name}/SKILL.md",
-                                                      "purpose": workspace._w(purposes[name])})
+            manifest.setdefault("skills", []).append(_entry(workspace, name))
             added.append(name)
         if added:
             routes = workspace._text("skills/RESOLVER.md").rstrip("\n").splitlines()
-            missing = [skill_route(name, workspace.language) for name in added]
-            missing = [line for line in missing if line not in routes]
-            anchor = next((index for index, line in enumerate(routes) if "/ember-project/SKILL.md" in line), len(routes) - 1)
-            routes[anchor + 1:anchor + 1] = missing
+            workspace._atomic_text("skills/RESOLVER.md", "\n".join(_add_routes(workspace, routes, added)) + "\n")
+        if added or offered != list(OPTIONAL_SKILLS):
+            manifest[OFFERED] = list(OPTIONAL_SKILLS)
             workspace._write_json("skills/manifest.json", manifest)
-            workspace._atomic_text("skills/RESOLVER.md", "\n".join(routes) + "\n")
-        verify_workspace_contract(workspace)
-        return {"added": added, "already_present": present}
+        verify_workspace_contract(workspace, repairable=True)
+        return {"added": added, "already_present": present, "deleted": deleted}
 
 
-def verify_workspace_contract(workspace):
+def verify_workspace_contract(workspace, *, repairable: bool = False):
+    """Raise unless the rules and bundled Skills are in place; a deleted optional Skill is fine.
+
+    The initialization guide is needed until the user confirms onboarding is complete.
+
+    With repairable=True, Skill files that `ember upgrade` can put back do not raise either, so the
+    workbench still opens; they are listed under "missing".
+    """
     from .store import WorkspaceError
     with workspace._lock:
-        required = [*CONTRACT_FILES, ".agents/skills/ember/SKILL.md", ".agents/skills/ember-project/SKILL.md", ".agents/skills/ember-project/scripts/project.py", "skills/manifest.json", "skills/RESOLVER.md"]
+        required = [*CONTRACT_FILES, "skills/manifest.json", "skills/RESOLVER.md"]
         manifest = workspace._json("skills/manifest.json")
         from .onboarding_completion import PENDING, validate_completion
         if workspace._safe(PENDING).exists():
             raise WorkspaceError("初始化 Skill 清理尚未完成，请按原任务重试清理。", 409)
-        names = ["ember", "ember-project"]
+        registered = _registered(manifest)
+        present = {name for name, _ in BUNDLED_SKILLS if workspace._safe(f".agents/skills/{name}").exists()}
+        names = list(REQUIRED_SKILLS)
         if "onboarding_completion" in manifest:
             validate_completion(workspace, manifest["onboarding_completion"])
-            if workspace._safe(".agents/skills/ember-init").exists() or any(
-                    isinstance(item, dict) and item.get("name") == "ember-init" for item in manifest.get("skills", [])):
+            if "ember-init" in present or "ember-init" in registered:
                 raise WorkspaceError("初始化完成记录与现有 Skill 不一致。")
             init_route, init_root_route = init_routes(workspace.language)
             if init_route in workspace._text("skills/RESOLVER.md") or init_root_route in workspace._text("RESOLVER.md"):
                 raise WorkspaceError("初始化 Skill 已清理，但路由尚未更新。")
         else:
             names.insert(0, "ember-init")
-            required += [".agents/skills/ember-init/SKILL.md", ".agents/skills/ember-init/scripts/bootstrap.py"]
-        registered = {item.get("name") for item in manifest.get("skills", []) if isinstance(item, dict)}
-        for name in OPTIONAL_SKILLS:
-            if name in registered:
-                names.append(name)
-                required.append(f".agents/skills/{name}/SKILL.md")
+        names += [name for name in OPTIONAL_SKILLS if name in registered and name in present]
         for name in required:
-            path = workspace._safe(name, exists=True)
+            path = workspace._safe(name)
             if not path.is_file() or not path.stat().st_size:
-                raise WorkspaceError(f"初始化契约缺失或为空：{name}")
+                raise WorkspaceError(f"初始化契约缺失或为空：{name}", 404)
+        extra = {"ember-init": ("SKILL.md", "scripts/bootstrap.py"), "ember-project": ("SKILL.md", "scripts/project.py")}
+        files = [f".agents/skills/{name}/{relative}" for name in names for relative in extra.get(name, ("SKILL.md",))]
+        missing = [path for path in files if not workspace._safe(path).is_file() or not workspace._safe(path).stat().st_size]
+        if missing and not repairable:
+            raise WorkspaceError(f"自带 Skill 缺少文件：{'、'.join(missing)}；运行 ember upgrade --rules-only 补回。", 404)
         for name in names:
             if not any(item.get("name") == name and item.get("path") == f".agents/skills/{name}/SKILL.md" for item in manifest.get("skills", []) if isinstance(item, dict)):
+                if repairable and name in REQUIRED_SKILLS and name not in registered:
+                    continue
                 raise WorkspaceError(f"Skill 注册信息不完整：{name}")
-        return {"version": __version__, "contract_files": len(required), "skills": names}
+        return {"version": __version__, "contract_files": len(required) + len(files), "skills": names, "missing": missing}

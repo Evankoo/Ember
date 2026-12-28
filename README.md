@@ -90,7 +90,7 @@ When a new version exists it asks first, updates the program, and then handles t
 
 - files you have not changed are backed up to `~/Ember/.ember/upgrade-backups/` and replaced with the new version;
 - files you changed stay as they are, and you get a merge prompt to give an AI, which compares them one by one before merging;
-- bundled Skills new in this version are added, and the daily Skill in your AI tools is updated too;
+- bundled Skills new in this version are added, while ones you deleted stay deleted (`ember add-skills` brings them back), and the daily Skill in your AI tools is updated too;
 - when upgrading from an older version, the document library's `tasks/` and `Admin/` folders are renamed `Tasks/` and `Ember Workbench/`, and the paths on the task cards are updated, after the cards are backed up.
 
 The Update button under “Check for updates” in the workbench does the same. `ember upgrade --rules-only` updates only the rules and Skills without checking for a new program. Apart from that rename, the contents of tasks, materials and deliverables are never read or written.

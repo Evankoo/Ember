@@ -2,6 +2,14 @@
 
 每个版本都不会改写已有工作区里任务、项目说明、资料或交付的内容（0.27.0 起 `ember upgrade` 只改文件夹名和任务卡上的路径，先备份）。从 0.26.0 起，`ember upgrade` 和工作台的“更新”按钮会把系统目录里没改过的规则文件和自带 Skill 备份后换成新版；你改过的保留不动，并给出合并提示词。`ember init` 只接受空目录，不能用来升级。
 
+## 0.29.1：删掉自带 Skill 不再影响使用
+
+- **直接删 Skill 文件夹不会再打不开。** 以前只删 `.agents/skills/` 里的自带 Skill 文件夹、没有同时改登记时，工作台打不开，`ember upgrade` 也停在“工作区文件不存在”。现在工作台照常打开；下次 `ember upgrade` 会把它在 `skills/manifest.json` 和 `skills/RESOLVER.md` 里的登记一起清掉。
+- **删掉的不会自己回来。** `ember-review`、`ember-skill-authoring`、`poster-from-references` 删掉后，更新不再装回；想要时运行 `ember add-skills`。0.29.0 及更早的版本没有记录你删过什么：如果那时已经连登记一起删了，这次更新会装回一次，再删就不会了。
+- **必需的会补回。** `ember` 和 `ember-project` 是余烬运行要用的，缺了文件时工作台照常打开，`ember check` 说明缺哪个，`ember upgrade` 补回。
+- 首次安装向导 `ember-init` 在你确认完成安装前也会补回，确认后照旧移除。
+- 已经因为删了 Skill 文件夹而打不开的，在终端运行 `ember upgrade` 即可恢复。你自己的 Skill 和改过的自带 Skill 仍然不动。
+
 ## 0.29.0：多了一个自带 Skill，找模板做海报
 
 - **新增自带 Skill `poster-from-references`。** 对 AI 说“找模板做海报”或“换个风格做海报”，它先去 Pinterest、站酷、Fonts In Use 找参考，和你已有的海报比对避开重复，定好画法再做图；插画里不写字，文字用 HTML 排，逐字照用你确认过的文案。

@@ -4,7 +4,8 @@ A copy is replaced only when it is byte-for-byte a released version (upgrade-fin
 so cannot hold the user's own edits; each replaced file is first copied under
 .ember/upgrade-backups/<time>/. A copy that differs from every released version is left in place
 and listed with the new official text beside it, for the user to merge with an AI. The initialization
-Skill is never touched.
+Skill is never replaced. A bundled Skill the user deleted stays deleted, except the ones Ember needs:
+`ember`, `ember-project` and, until onboarding is confirmed complete, `ember-init`.
 
 The only change to the document library is a rename: a library from before 0.27.0 keeps its task cards
 in tasks/ and, in Chinese, its inputs in 任务资料/; they become 任务卡/ (Tasks/) and 输入/. Before 0.28.0
@@ -25,7 +26,7 @@ import sys
 
 from . import __version__
 from . import language as lang
-from .bootstrap import CONTRACT_FILES, LOCALE, add_bundled_skills, localized_tree, verify_workspace_contract
+from .bootstrap import CONTRACT_FILES, LOCALE, add_bundled_skills, localized_tree, skill_tree, verify_workspace_contract
 from .store import WorkspaceError, _parse_markdown, shared_prompt
 
 PACKAGE = Path(__file__).resolve().parent
@@ -162,10 +163,17 @@ def upgrade(workspace, *, now=None) -> dict:
         if renames and backup.exists():
             raise WorkspaceError(f"备份目录已存在，未改动：{backup}", 409)
         folders = rename_folders(workspace, backup) if renames else {"renamed": [], "cards": 0}
-        verify_workspace_contract(workspace)
-        skills_added = add_bundled_skills(workspace)["added"]
-        steps = plan(workspace)
+        verify_workspace_contract(workspace, repairable=True)
+        skills = add_bundled_skills(workspace, restore=False)
         language = workspace.language
+        restored = verify_workspace_contract(workspace, repairable=True)["missing"]
+        if any("/ember-init/" in path for path in restored):  # plan() leaves the guide out, so put all of it back here.
+            restored += [path for path in (f".agents/skills/ember-init/{name}" for name in skill_tree("ember-init", language))
+                         if path not in restored and not workspace._safe(path).exists()]
+        for path in restored:
+            _, _, skill, relative = path.split("/", 3)
+            workspace._atomic_text(path, skill_tree(skill, language)[relative].decode("utf-8"))
+        steps = plan(workspace)
         onboarded = "onboarding_completion" in workspace._json("skills/manifest.json")
         if steps["update"]:
             if backup.exists() and not folders["renamed"]:
@@ -180,7 +188,7 @@ def upgrade(workspace, *, now=None) -> dict:
             if path == "RESOLVER.md" and onboarded:
                 data = _without_init_route(data)
             workspace._atomic_text(path, data.decode("utf-8"))
-        changed = {path.split("/")[2] for path in steps["update"] + steps["add"] if path.endswith("/SKILL.md")}
+        changed = {path.split("/")[2] for path in steps["update"] + steps["add"] + restored if path.endswith("/SKILL.md")}
         if changed:
             manifest = workspace._json("skills/manifest.json")
             for item in manifest.get("skills", []):
@@ -189,7 +197,8 @@ def upgrade(workspace, *, now=None) -> dict:
                     item["version"] = header["version"]
             workspace._write_json("skills/manifest.json", manifest)
         verify_workspace_contract(workspace)
-        result = {"version": __version__, "updated": steps["update"], "added": steps["add"], "skills_added": skills_added,
+        result = {"version": __version__, "updated": steps["update"], "added": restored + steps["add"],
+                  "skills_added": skills["added"], "skills_deleted": skills["deleted"],
                   "kept": [{"path": path, "official": str(official_source(path, language))} for path in steps["kept"]],
                   "unchanged": steps["current"], "folders": folders,
                   "backup": str(backup) if steps["update"] or folders["renamed"] else None}
@@ -277,6 +286,8 @@ def report(result: dict, say, language: str = lang.DEFAULT) -> None:
             f"{folders['cards']} 张任务卡上的路径已一并改好。")
     if result["skills_added"]:
         say(f"补装了新版自带的 Skill：{join(result['skills_added'])}")
+    if result.get("skills_deleted"):
+        say(f"你删掉的自带 Skill 没有装回：{join(result['skills_deleted'])}；想要时运行 ember add-skills。")
     if changed:
         say(f"已更新 {len(changed)} 个没改过的规则与自带 Skill 文件：{join(changed)}")
     if result["backup"]:

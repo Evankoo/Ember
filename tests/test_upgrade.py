@@ -82,6 +82,7 @@ class UpgradeTests(unittest.TestCase):
     def test_a_missing_bundled_skill_is_added_and_the_init_skill_is_never_touched(self):
         manifest = self.workspace._json("skills/manifest.json")
         manifest["skills"] = [item for item in manifest["skills"] if item["name"] != "ember-review"]
+        del manifest["offered_skills"]  # A workspace from before 0.29.1 has no such record.
         self.workspace._write_json("skills/manifest.json", manifest)
         shutil.rmtree(self.workspace.path / ".agents/skills/ember-review")
         init = self.workspace.path / ".agents/skills/ember-init/SKILL.md"

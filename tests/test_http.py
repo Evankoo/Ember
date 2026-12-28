@@ -1,6 +1,7 @@
 """Exercise the local HTTP trust boundary and a real persisted workflow."""
 from http.client import HTTPConnection
 import json
+import shutil
 import sys
 from pathlib import Path
 import tempfile
@@ -106,6 +107,13 @@ class HTTPTests(unittest.TestCase):
         health = self.data("/api/health")
         self.assertEqual(health["status"], "ready")
         self.assertEqual(health["contract"]["skills"], ["ember-init", "ember", "ember-project", "ember-review", "ember-skill-authoring", "poster-from-references"])
+        # Deleting a Skill's folder leaves the workbench working, required Skill or not.
+        for name in ("poster-from-references", "ember"):
+            shutil.rmtree(self.root / ".agents/skills" / name)
+        health = self.data("/api/health")
+        self.assertNotIn("poster-from-references", health["contract"]["skills"])
+        self.assertEqual(health["contract"]["missing"], [".agents/skills/ember/SKILL.md"])
+        self.assertNotIn("poster-from-references", [item["name"] for item in self.data("/api/settings")["skills"]])
         (self.root / "AGENTS.md").unlink()
         self.assertEqual(self.request("/api/health")[0], 404)
 

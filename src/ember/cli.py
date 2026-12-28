@@ -55,7 +55,7 @@ def main(argv=None):
     commands.add_parser("where", help="显示本机登记的默认工作区")
     skill = commands.add_parser("install-skill", help="把日常 Skill 安装到 AI 工具的全局 Skills 目录")
     skill.add_argument("--target", type=Path, help="AI 工具的用户级 Skills 目录；省略时更新以前安装过的全部目录")
-    addskills = commands.add_parser("add-skills", help="为旧工作区补装新版自带的 Skill；只新增，不覆盖")
+    addskills = commands.add_parser("add-skills", help="补装缺少的自带 Skill，包括你删掉的；只新增，不覆盖")
     addskills.add_argument("--workspace", type=Path, help="默认使用本机登记的工作区")
     which = commands.add_parser("which-project", help="查找某个目录对应的项目")
     which.add_argument("--dir", type=Path, default=Path.cwd(), help="默认当前目录")
@@ -135,7 +135,7 @@ def main(argv=None):
                 raise WorkspaceError("尚未登记默认工作区：运行 ember use <工作区>。")
             from .bootstrap import verify_workspace_contract
             try:
-                verify_workspace_contract(Workspace(stored["workspace"]))
+                verify_workspace_contract(Workspace(stored["workspace"]), repairable=True)
             except WorkspaceError as error:
                 raise WorkspaceError(f"已登记的默认工作区不可用：{stored['workspace']}（{error}）") from None
             print(json.dumps(stored, ensure_ascii=False, indent=2))
@@ -183,7 +183,9 @@ def main(argv=None):
             if not 0 <= args.port <= 65535:
                 parser.error("端口应在 0–65535 内")
             from .bootstrap import verify_workspace_contract
-            verify_workspace_contract(workspace)
+            missing = verify_workspace_contract(workspace, repairable=True)["missing"]
+            if missing:
+                say(f"提示：自带 Skill 缺少文件：{'、'.join(missing)}；运行 ember upgrade --rules-only 补回。")
             workspace.snapshot()  # Missing/unreadable data must not look like an empty workspace.
             from .server import run
             run(workspace, port=args.port)
