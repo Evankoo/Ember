@@ -20,7 +20,7 @@
         "#homeCommandInput",
         "核对本周的工作安排"
       ],
-      "open": "#homeConfirmOpen",
+      "open": "#homePromptLook",
       "within": "#homeConfirmDialog"
     },
     {
@@ -33,7 +33,7 @@
       "core": "#project/chenyu",
       "pick": {
         "from": "projects",
-        "when": "() => !!document.querySelector('.project-workspace-hero') && !!document.querySelector('.project-entry-row') && !!document.querySelector('.context-reader-timeline li')"
+        "when": "() => !!document.querySelector('.bd-group .bd-matter-link, .bd-group[id^=\"matter-\"]') && !!document.querySelector('#intro-timeline .bd-timeline li') && !!document.querySelector('[data-board-tab=\"files\"]')"
       }
     },
     {
@@ -41,7 +41,7 @@
       "core": "#project/ember",
       "pick": {
         "from": "projects",
-        "when": "() => !!document.querySelector('.system-workspace-hero')"
+        "when": "() => !!document.querySelector('[data-board=\"project\"]') && !document.querySelector('[data-board-tab=\"files\"]')"
       }
     },
     {
@@ -204,11 +204,6 @@
       "reason": "完整版的运行状态；开源版这一行是版本号"
     },
     {
-      "id": "*:only-core:.project-hero-actions > .button.ghost",
-      "status": "intentional",
-      "reason": "开源版独有：项目页“新建任务”"
-    },
-    {
       "id": "settings:only-local:*settings-catalog-section*",
       "status": "intentional",
       "reason": "完整版独有：运行 Agent 与集成目录"
@@ -279,34 +274,14 @@
       "reason": "数据：入口里是否有网址"
     },
     {
-      "id": "project:only-local:.project-entry-actions > .button.ghost",
-      "status": "intentional",
-      "reason": "数据：完整版入口有可打开的登记目录"
-    },
-    {
       "id": "project:style:.sidebar-project-row > .sidebar-dot",
       "status": "intentional",
       "reason": "状态：分类圆点的文字色不可见"
     },
     {
-      "id": "system:only-*:*project-task-*",
-      "status": "intentional",
-      "reason": "数据：示例系统没有任务，完整版系统有当前任务"
-    },
-    {
       "id": "system:only-local:*project-entry-*",
       "status": "intentional",
       "reason": "数据：完整版系统说明的入口里有网址和可打开的目录"
-    },
-    {
-      "id": "system:only-local:.system-hero-action > .button.ghost",
-      "status": "intentional",
-      "reason": "完整版独有：系统自己登记的工作台入口"
-    },
-    {
-      "id": "system:only-local:.system-hero-copy > .system-current-focus",
-      "status": "intentional",
-      "reason": "数据：示例系统没有填写当前重点"
     },
     {
       "id": "system:style:.sidebar-project-row > .sidebar-dot",
@@ -344,16 +319,6 @@
       "reason": "数据：虚构任务线返回入口随关联出现，真实对照任务没有关联"
     },
     {
-      "id": "task-confirm:only-local:.execution-confirm-runner > .button.execution-confirm-configure.ghost",
-      "status": "intentional",
-      "reason": "配置：真实部署缺少已保存执行器时显示配置入口；虚构演示使用预设执行器"
-    },
-    {
-      "id": "task-confirm:style:.execution-confirm-runner > .execution-confirm-runner-name",
-      "status": "intentional",
-      "reason": "配置：真实部署未配置执行器使用提示色和常规字重，虚构演示已配置显示选中名称"
-    },
-    {
       "id": "settings:only-local:.compact-skill-row > .skill-status.unverified",
       "status": "intentional",
       "reason": "状态：新命名Skill尚无本机健康快照时显示待验证，虚构演示使用固定能力状态"
@@ -367,41 +332,6 @@
       "id": "home:only-local:.attention-strip > .attention-label",
       "status": "intentional",
       "reason": "完整版独有：需要关注提示的标题"
-    },
-    {
-      "id": "*:only-local:.panel.project-intro-card.project-workspace-hero > .context-overview-toggle",
-      "status": "intentional",
-      "reason": "只在介绍超出高度时显示；开源版示例介绍较短"
-    },
-    {
-      "id": "*:only-local:.panel.system-workspace-hero > .context-overview-toggle",
-      "status": "intentional",
-      "reason": "只在介绍超出高度时显示；开源版示例介绍较短"
-    },
-    {
-      "id": "*:only-local:.project-current-focus > .focus-note",
-      "status": "intentional",
-      "reason": "数据：两边都按项目说明的更新时间标日期，各自是否超过 30 天不同"
-    },
-    {
-      "id": "*:only-local:.project-current-focus > .focus-note.stale",
-      "status": "intentional",
-      "reason": "数据：两边都按项目说明的更新时间标日期，各自是否超过 30 天不同"
-    },
-    {
-      "id": "*:only-local:.system-current-focus > .focus-note",
-      "status": "intentional",
-      "reason": "数据：两边都按项目说明的更新时间标日期，各自是否超过 30 天不同"
-    },
-    {
-      "id": "*:only-local:.system-current-focus > .focus-note.stale",
-      "status": "intentional",
-      "reason": "数据：两边都按项目说明的更新时间标日期，各自是否超过 30 天不同"
-    },
-    {
-      "id": "project:only-local:.project-description-section > .md-table",
-      "status": "intentional",
-      "reason": "数据：完整版的项目介绍含入口表格，示例项目没有"
     },
     {
       "id": "review:only-local:.review-weekly-summary > .button.ghost",
@@ -434,14 +364,44 @@
       "reason": "完整版独有：Agents 区的“扫描 Agent 文件夹”按钮，开源版没有运行 Agent"
     },
     {
-      "id": "*:only-core:.project-current-focus > .focus-note.stale",
-      "status": "intentional",
-      "reason": "数据：示例项目说明的更新时间超过 30 天，完整版对照项目没有"
-    },
-    {
       "id": "*:only-local:.sidebar-project-row > .knowledge_base.sidebar-dot",
       "status": "intentional",
       "reason": "数据：完整版有“知识库”分类的项目，示例工作区没有"
+    },
+    {
+      "id": "project:only-local:.bd-fold > .bd-empty",
+      "status": "intentional",
+      "reason": "数据：较早完成的任务卡较多时才出现指向全部任务卡的链接"
+    },
+    {
+      "id": "project:only-local:.bd-group > .bd-empty",
+      "status": "intentional",
+      "reason": "数据：有的事项还没有任务卡，示例的事项都有"
+    },
+    {
+      "id": "*:only-local:.bd-panel > .bd-entry",
+      "status": "intentional",
+      "reason": "数据：示例项目没有登记真实的常用入口"
+    },
+    {
+      "id": "*:only-local:.bd-panel > .bd-missing",
+      "status": "intentional",
+      "reason": "数据：真实项目还没写“想做成什么”，示例写了"
+    },
+    {
+      "id": "project:only-core:.bd-actions > .button.ghost",
+      "status": "intentional",
+      "reason": "开源版独有：项目页“新建任务”"
+    },
+    {
+      "id": "system:only-local:.bd-fold > .bd-empty",
+      "status": "intentional",
+      "reason": "数据：较早完成的任务卡较多时才出现指向全部任务卡的链接"
+    },
+    {
+      "id": "system:style:.bd-group > .bd-card.bd-row",
+      "status": "intentional",
+      "reason": "状态：截图时指针停在这一行上，显示悬停底色"
     }
   ],
   "transparent_classes": "^(action-form)$"

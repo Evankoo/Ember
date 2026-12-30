@@ -15,11 +15,12 @@ from .ember_ui.marks import execution_confirm_button
 from . import i18n
 from .i18n import t
 from . import language as lang
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 
 from .store import STALE_ACTIVE_DAYS, is_stale
 
-from .ember_ui.pages import home, library as library_template, project as project_template, projects as projects_template, review as review_template, settings as settings_template, shell as shell_template, system as system_template, task_detail
+from . import board
+from .ember_ui.pages import board as board_template, home, library as library_template, project as project_template, projects as projects_template, review as review_template, settings as settings_template, shell as shell_template, task_detail
 
 STATUS_NAMES = {"active": "进行中", "waiting_user": "待确认", "blocked": "受阻", "completed": "已完成"}
 # A project's current focus older than this many days is marked as possibly out of date.
@@ -156,7 +157,7 @@ def home_page_data(snapshot: dict) -> dict:
         "task_meta": {row["task_id"]: {"title": row["title"], "project": row["project_label"], "status": row["status"],
                                        "status_label": row["status_label"], "updated": row["updated"] or t("未记录")} for row in rows},
         "intents": [{**intent, "pattern": t(intent["pattern"]), "label": t(intent["label"]), "target": t(intent["target"])} for intent in HOME_INTENTS],
-        "configure_href": "#settings", "task_href_base": "#task/", "review_href": "#review",
+        "task_href_base": "#task/", "review_href": "#review",
         "overview": {
             "rows": rows,
             "projects": sorted(((slug, label) for slug, label in project_options.items() if slug), key=lambda item: item[1]),
@@ -166,8 +167,146 @@ def home_page_data(snapshot: dict) -> dict:
     }
 
 
+# ---------- 首页与项目页：项目 → 事项 → 任务卡 ----------
+OPEN_STATUSES = ("active", "waiting_user", "blocked")
+RECENT_DONE, SEARCH_LIMIT = 6, 8
+_MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+
+
+def _today() -> date:
+    return date.today()
+
+
+def _long_day(day: date) -> str:
+    return f"{_MONTHS[day.month - 1]} {day.day}" if i18n.language() == "en" else f"{day.month} 月 {day.day} 日"
+
+
+def _short_day(value: object) -> str:
+    match = re.match(r"(\d{4})-(\d{2})-(\d{2})", str(value or ""))
+    if not match:
+        return ""
+    label = f"{int(match[2])}/{int(match[3])}"
+    try:
+        near = abs((date(int(match[1]), int(match[2]), int(match[3])) - _today()).days) < 180
+    except ValueError:
+        near = False
+    return label if near else f"{match[1]}/{label}"
+
+
+def project_href(project_id: str, matter: str = "") -> str:
+    return f"#project/{quote(project_id, safe='')}" + (f"/{matter}" if matter else "")
+
+
+def _newest(items) -> list[dict]:
+    return sorted(items, key=lambda item: str(item.get("updated_at") or item.get("date") or ""), reverse=True)
+
+
+def _board_context(snapshot: dict) -> tuple[dict, dict]:
+    """Projects by ID and the 事项 each project card lists."""
+    projects = {item["id"]: item for item in snapshot["projects"]}
+    return projects, {key: board.matters(item.get("overview") or "") for key, item in projects.items()}
+
+
+def _board_card(task: dict, projects: dict, known: dict, documents: str = "") -> dict:
+    waiting = board.asks(task) if task["status"] in OPEN_STATUSES else []
+    if task["status"] == "waiting_user" and not waiting:
+        waiting = [step["text"] for step in board.steps(task)][:1]
+    result = board.plain(task.get("current") or task.get("description") or task.get("goal") or "")
+    return {
+        "id": task["id"], "title": task["title"], "href": task_href(task["id"]),
+        "state": "done" if task["status"] == "completed" else "wait" if waiting or task["status"] == "waiting_user" else "doing",
+        "ask": waiting[0] if waiting else "", "asks": waiting, "result": result[:400] + ("…" if len(result) > 400 else ""),
+        "project": _project_name(projects, task["project"]), "long_term": bool(task.get("long_term")),
+        "matter": next((item["name"] for item in known.get(task["project"], ()) if item["id"] == task.get("matter")), ""),
+        "path": f"{documents}/{task['path']}" if documents and task.get("path") else task.get("path", ""), "updated": _short_day(task.get("updated_at")),
+    }
+
+
+def _board_todos(tasks: list[dict], projects: dict) -> list[dict]:
+    today = _today()
+    rows = []
+    for item in board.todos(tasks, today):
+        task, label = item["task"], _short_day(item["day"])
+        rows.append({"text": item["text"], "label": " ".join(filter(None, (t("今天") if item["bucket"] == "today" else label, item["clock"]))),
+                     "overdue": item["bucket"] == "overdue", "bucket": item["bucket"], "slug": task["project"], "matter_id": task.get("matter") or "",
+                     "project": _project_name(projects, task["project"]) if task["project"] != "independent" else task["title"],
+                     "href": task_href(task["id"])})
+    return rows
+
+
+def _new_task_copy(project_id: str, label: str, matter: str = "") -> dict:
+    return {"action": "/actions/new-task", "fields": [("project", project_id)] + ([("matter", matter)] if matter else []), "label": label}
+
+
+def home_board_data(snapshot: dict) -> dict:
+    """What 首页 shows, all of it from this workspace's task cards and project cards."""
+    projects, known = _board_context(snapshot)
+    documents, today = snapshot.get("documents_path", ""), _today()
+    tasks = _newest(snapshot["tasks"])
+    active = [(task, _board_card(task, projects, known, documents)) for task in tasks if task["status"] in OPEN_STATUSES]
+    names = {(key, item["id"]) for key, items in known.items() for item in items}
+    place = lambda task: (task["project"], task.get("matter") or "")  # noqa: E731
+    matters = []
+    for key, items in known.items():
+        for item in items:
+            if item["closed"]:
+                continue
+            mine = [card for task, card in active if place(task) == (key, item["id"])]
+            matters.append({**item, "href": project_href(key, item["id"]), "project": projects[key]["name"], "active": len(mine),
+                            "waiting": sum(card["state"] == "wait" for card in mine)})
+    loose: dict[str, list[dict]] = {}
+    for task, card in active:
+        if place(task) not in names:
+            loose.setdefault(card["project"], []).append(card)
+    todos = _board_todos([task for task, _ in active], projects)
+    recent = [_board_card(task, projects, known, documents) for task in tasks if task["status"] == "completed"][:RECENT_DONE]
+    # The installation's own card is not yet work of the user's: until there is some, offer two ways to begin.
+    started = bool(matters) or any(projects.get(task["project"], {}).get("kind") != "system" for task, _ in active)
+    weekday = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")[today.weekday()] if i18n.language() == "en" else "周" + "一二三四五六日"[today.weekday()]
+    overview = home_page_data(snapshot)
+    return {
+        "date": f"{weekday}, {_long_day(today)}" if i18n.language() == "en" else f"{_long_day(today)}，{weekday}",
+        "waiting": [card for _, card in active if card["state"] == "wait"],
+        "todos": [item for item in todos if item["bucket"] != "later"], "later_todos": [item for item in todos if item["bucket"] == "later"],
+        "todo_until": t("到 {day}", day=_long_day(today + timedelta(days=board.NEAR_DAYS))), "matters": matters,
+        "loose": [{"title": title, "cards": cards} for title, cards in sorted(loose.items(), key=lambda pair: -len(pair[1]))],
+        "loose_title": "" if matters else t("进行中的任务卡"), "recent": recent,
+        "stale": [card for task, card in active if is_stale(task)], "cards": [card for _, card in active] + recent,
+        "updated_note": t("任务卡一改，刷新页面就是新的。任务卡“下一步”里以“我：”开头的事列在“等你定”，开头写了日期的列在“近期待办”。"),
+        "start": None if started else {"action": "/actions/start", "fields": [], "label": t("让 AI 看看我手头的事")},
+        "command_html": home.command_shell(overview), "overview_html": home.task_overview(overview["overview"]),
+    }
+
+
 def render_home(snapshot: dict) -> str:
-    return home.render(home_page_data(snapshot))
+    return board_template.home(home_board_data(snapshot))
+
+
+def board_search(snapshot: dict, query: str) -> str:
+    """One search over 事项, 近期待办, every task card and 项目."""
+    query = " ".join(str(query or "").split())[:160]
+    words = query.casefold().split()
+    if not words:
+        return ""
+    match = lambda *fields: all(word in " ".join(str(field or "") for field in fields).casefold() for word in words)  # noqa: E731
+    projects, known = _board_context(snapshot)
+    tasks = sorted(_newest(snapshot["tasks"]), key=lambda task: task["status"] == "completed")
+    cards = {task["id"]: _board_card(task, projects, known) for task in tasks}
+    full = lambda task: (task["title"], task["id"], task["goal"], task["description"], task["current"], task["next"], cards[task["id"]]["project"], cards[task["id"]]["matter"])  # noqa: E731
+    found = [task for task in tasks if match(*full(task))]
+    groups = [
+        (t("事项"), [{"title": item["name"], "note": item["goal"], "href": project_href(key, item["id"]),
+                    "meta": " · ".join(filter(None, (projects[key]["name"], t("已办完") if item["closed"] else item["when"])))}
+                   for key, items in known.items() for item in items if match(item["name"], item["goal"], item["id"], item["duty"])], ""),
+        (t("近期待办"), [{"title": item["text"], "href": item["href"], "state": "todo", "meta": " · ".join(filter(None, (item["project"], item["label"])))}
+                     for item in _board_todos([task for task in tasks if task["status"] in OPEN_STATUSES], projects) if match(item["text"], item["project"])], ""),
+        (t("任务卡"), [{"title": cards[task["id"]]["title"], "note": cards[task["id"]]["ask"] or cards[task["id"]]["result"], "href": cards[task["id"]]["href"],
+                    "state": cards[task["id"]]["state"], "meta": f'{cards[task["id"]]["project"]} · {cards[task["id"]]["updated"]}'} for task in found],
+         f"#home/all/{quote(query, safe='')}"),
+        (t("项目"), [{"title": item["name"], "href": project_href(key)} for key, item in projects.items() if match(item["name"], key, item.get("description"))], ""),
+    ]
+    return board_template.search_results([{"title": title, "total": len(items), "items": items[:SEARCH_LIMIT], "more_href": more}
+                                          for title, items, more in groups if items])
 
 
 def home_search(snapshot: dict, query: str) -> dict:
@@ -302,90 +441,107 @@ def _entry_parts(markdown: str, project: dict) -> list[dict]:
     return parts
 
 
-def project_page(snapshot: dict, project_id: str) -> dict | None:
-    """The project workspace page; the file tabs are filled by the page's own browser."""
-    project = next((item for item in snapshot["projects"] if item["id"] == project_id), None)
+def _timeline(markdown: str) -> list[tuple[str, str]]:
+    return sorted(((day, board.plain(text)) for day, text in re.findall(r"^[-*]\s+(\d{4}-\d{2}-\d{2})\s*[：:]\s*(.+)$", str(markdown or ""), re.M)), reverse=True)
+
+
+def _project_timeline(project: dict, sections: dict) -> str:
+    # Older registries kept the timeline in the project registry instead of the card.
+    return sections.get("时间线") or "\n".join(f"- {item.get('date', '')}：{item.get('title', '')}" + (f"。{item['text']}" if item.get("text") else "")
+                                             for item in project.get("timeline") or [])
+
+
+def _project_about(project: dict, sections: dict) -> str:
+    name = next((name for name in ("项目总览", "当前概况", "系统总览") if sections.get(name)), "")
+    return sections.get(name) or sections.get("") or project.get("description") or ""
+
+
+def project_intro_sections(project: dict, card_path: str) -> list[dict]:
+    """The project card as reading sections; long rules and older records fold, nothing is left out."""
+    sections = card_sections(project.get("overview") or "")
+    out = [{"id": "intro-about", "title": t("这是什么"), "html": markdown_to_html(_project_about(project, sections))}]
+    entries = sections.get("工作位置与入口") or sections.get("系统入口") or ""
+    parts = _entry_parts(entries, project) if entries else []
+    unlisted = [path for path in project.get("locations") or [] if path not in entries]
+    if unlisted:
+        parts.append({"rows": [row for path in unlisted for part in _entry_parts(f"{FOUR_COLUMNS}\n| {t('本机工作目录')} | {t('本机')} | {path} | |", project) for row in part.get("rows", ())]})
+    if parts:
+        out.append({"id": "intro-entries", "title": t("入口"), "html": project_template.entries(parts)})
+    if sections.get("范围与要求"):
+        head, *chunks = re.split(r"(?m)^### ", sections["范围与要求"])
+        out.append({"id": "intro-rules", "title": t("规则"), "html": markdown_to_html(head),
+                    "folds": [{"title": board.plain(name), "html": markdown_to_html(text)} for name, _, text in (chunk.partition("\n") for chunk in chunks)]})
+    if sections.get("当前阶段"):
+        out.append({"id": "intro-stage", "title": t("现在到哪了"), "html": markdown_to_html(sections["当前阶段"])})
+    shown = {"", "项目总览", "当前概况", "系统总览", "工作位置与入口", "系统入口", "范围与要求", "当前阶段", "时间线", "事项", "想做成什么"}
+    out += [{"id": f"intro-more-{index}", "title": name, "html": markdown_to_html(text)}
+            for index, (name, text) in enumerate(sections.items()) if name not in shown and text]
+    timeline = _project_timeline(project, sections)
+    items = _timeline(timeline)
+    if items and len(items) == len(re.findall(r"(?m)^[-*]\s", timeline)):
+        older = [{"title": t("更早的记录"), "note": t("{count} 条", count=len(items) - 5), "html": board_template.timeline(items[5:])}] if len(items) > 5 else []
+        out.append({"id": "intro-timeline", "title": t("时间线"), "html": board_template.timeline(items[:5]), "folds": older})
+    elif timeline:
+        out.append({"id": "intro-timeline", "title": t("时间线"), "html": markdown_to_html(timeline)})
+    path = html.escape(card_path, quote=True)
+    out.append({"id": "intro-card", "title": t("说明正本"), "html": f'<p><code>{path}</code> <button class="bd-copy" type="button" data-project-entry-copy="{path}">{t("复制路径")}</button></p>'})
+    return [item for item in out if item["html"] or item.get("folds")]
+
+
+def project_board_data(snapshot: dict, project_id: str) -> dict | None:
+    """A project or system page: its 事项 with their dated steps and cards, and what its project card says."""
+    projects, known = _board_context(snapshot)
+    project = projects.get(project_id)
     if project is None:
         return None
-    system = project.get("kind") == "system"
-    entity = t("系统") if system else t("项目")
-    tasks = sorted((item for item in snapshot["tasks"] if item["project"] == project_id),
-                   key=lambda item: str(item.get("updated_at") or item.get("date") or ""), reverse=True)
-    files = [item for item in snapshot["files"] if item.get("project") == project_id]
+    system, documents = project.get("kind") == "system", snapshot.get("documents_path", "")
+    tasks = _newest(task for task in snapshot["tasks"] if task["project"] == project_id)
+    matters, names = known[project_id], {item["id"] for item in known[project_id]}
+    cards = {task["id"]: _board_card(task, projects, known, documents) for task in tasks}
+    held = lambda matter, done: [cards[task["id"]] for task in tasks if (task.get("matter") or "") == matter and (task["status"] == "completed") == done]  # noqa: E731
+    todos = _board_todos([task for task in tasks if task["status"] in OPEN_STATUSES], projects)
+    groups: list[dict] = []
+    for matter in sorted(matters, key=lambda item: bool(item["closed"])):
+        mine, opened = [item for item in todos if item["matter_id"] == matter["id"]], held(matter["id"], False)
+        duty = t("已经办完") if matter["closed"] else matter["duty"]
+        block = next((item for item in groups if item["duty"] == duty), None)
+        if block is None:
+            groups.append(block := {"duty": duty, "matters": []})
+        block["matters"].append({**matter, "todos": mine, "open": opened, "done": held(matter["id"], True),
+                                 "copy": None if matter["closed"] else _new_task_copy(project_id, matter["name"], matter["id"]),
+                                 "unfolded": bool(mine or opened) and not matter["closed"]})
+    loose = [task for task in tasks if (task.get("matter") or "") not in names]
+    loose_open = [cards[task["id"]] for task in loose if task["status"] != "completed"]
+    loose_done = [cards[task["id"]] for task in loose if task["status"] == "completed"]
+    if len(groups) == 1 and not loose_open:
+        groups[0]["duty"] = ""
+    other = None
+    if loose:
+        other = {"name": t("其他任务卡") if matters else t("任务卡"), "todos": [item for item in todos if item["matter_id"] not in names], "open": loose_open,
+                 "done": loose_done[:8], "older": {"count": len(loose_done) - 8, "href": f"#home/all//{quote(project_id, safe='')}"} if len(loose_done) > 8 else None}
     sections = card_sections(project.get("overview") or "")
-    primary_label = next((name for name in ("项目总览", "当前概况", "系统总览") if name in sections), "当前概况" if system else "项目总览")
-    entry_label = next((name for name in ("工作位置与入口", "系统入口") if name in sections), "")
-    primary = markdown_to_html(sections.get(primary_label) or sections.get("") or project.get("description") or "")
-    extra = []
-    if entry_label and sections.get(entry_label):
-        extra.append({"title": t(entry_label), "entries": _entry_parts(sections[entry_label], project)})
-    extra += [{"title": t(name), "html": markdown_to_html(sections[name])} for name in ("范围与要求", "当前阶段") if sections.get(name)]
-    # Older registries kept the timeline in the project registry instead of the card.
-    timeline = markdown_to_html(sections["时间线"]) if sections.get("时间线") else "".join(
-        ["<ul>"] + [f"<li>{html.escape(str(item.get('date', '')))}：{html.escape(str(item.get('title', '')))}"
-                    + (f"。{html.escape(str(item['text']))}" if item.get("text") else "") + "</li>" for item in project.get("timeline") or []] + ["</ul>"]
-    ) if project.get("timeline") else ""
-    described = sections.get(entry_label, "") if entry_label else ""
-    locations = [path for path in project.get("locations") or [] if path not in described]
+    entries = [row for part in _entry_parts(sections.get("工作位置与入口") or sections.get("系统入口") or "", project) for row in part.get("rows", ()) if row.get("kind")]
+    files = [item for item in snapshot["files"] if item.get("project") == project_id]
+    card_path = f"{documents}/{project['card_path']}" if project.get("card_path") else ""
     return {
-        "title": project["name"], "eyebrow": "SYSTEM" if system else "PROJECT", "group_filter": False,
-        "hero_actions_html": f'<button class="button ghost" type="button" data-action="new-task" data-project="{html.escape(project_id, quote=True)}">{t("新建任务")}</button>',
-        "launcher": {"confirm_label": t("开始{entity}任务并确认 AI 工具", entity=entity), "form": {
-            "hidden": [("project_id", project_id)], "attrs": [("data-execution-confirm", None), ("data-execution-label", t("开始{entity}任务", entity=entity))]}},
-        **{key: value for key, value in project_focus(project).items() if key in ("focus", "focus_updated", "focus_stale")},
-        "stats": {"active": sum(item["status"] in ("active", "waiting_user", "blocked") for item in tasks),
-                  "completed": sum(item["status"] == "completed" for item in tasks)},
-        "overview": {"state": "ok", "layout_id": "context", "primary_label": t(primary_label), "primary_html": primary,
-                     "sections": extra, "timeline_html": timeline} if primary else {"state": "message", "message": t("项目说明暂无已确认的概览内容。")},
-        # As in the full workbench, the strip first names where the description lives: this workspace.
-        "strip": {"items": [{"label": t("说明正本"), "value": t("余烬"), "strong": True}] + [{"label": t("本机工作目录"), "value": path, "wide": True} for path in locations], "actions": []},
-        "counts": {"tasks": len(tasks), "delivery": sum(item["kind"] in ("draft", "formal") for item in files),
-                   "input": sum(item["kind"] == "input" for item in files)},
-        "task_search_label": t("搜索{entity}任务", entity=entity), "has_delivery": True,
-        "rows": [{"task_id": item["id"], "title": item["title"], "href": task_href(item["id"]), "long_term": bool(item.get("long_term")),
-                  "description": item.get("description") or item.get("goal") or "", "status": item["status"],
-                  "progress": _progress(item), "type_label": t(WORK_NAMES.get(item.get("work_type") or "", item.get("work_type") or "")),
-                  "updated": str(item.get("updated_at") or item.get("date") or "")[:16],
-                  "status_label": t(STATUS_NAMES.get(item["status"], item["status"])), "important": bool(item.get("important")),
-                  "group": item.get("kind") == "task_line", "has_delivery": bool(item.get("outputs")),
-                  "search": " ".join(str(item.get(key) or "") for key in ("title", "description", "goal", "current", "id")).casefold()} for item in tasks],
-        "materials_html": library_template.pane({"materials": library_materials(snapshot, project_id), "project": (project_id, project["name"]),
-                                                 "forms": _library_forms(), "browser": {"sync_url": False, "controller": "EmberProjectMaterialSwitch"}}),
-    }
-
-
-def system_page(snapshot: dict, project_id: str) -> dict | None:
-    """A system registered in this workspace, shown with the full workbench's system workspace layout."""
-    page = project_page(snapshot, project_id)
-    if page is None:
-        return None
-    tasks = sorted((item for item in snapshot["tasks"] if item["project"] == project_id),
-                   key=lambda item: str(item.get("updated_at") or item.get("date") or ""), reverse=True)
-    active = [item for item in tasks if item["status"] in ("active", "waiting_user", "blocked")]
-    lines = [item for item in tasks if item.get("kind") == "task_line" and item not in active]
-    recent = [item for item in tasks if item["status"] == "completed" and item not in lines][:8]
-    visible = {item["id"] for item in (active + lines + recent)[:10]}
-    project = next(item for item in snapshot["projects"] if item["id"] == project_id)
-    return {
-        "title": page["title"], "eyebrow": "AI SYSTEM", "description_html": "",
-        **{key: page[key] for key in ("focus", "focus_updated", "focus_stale") if key in page}, "actions": [],
-        "launcher": page["launcher"],
-        "health": {"label": t("正常"), "detail": t("本机工作区可读取")},
-        "stats": {"active": len(active), "lines": len(lines), "records": len(tasks)},
-        "overview": page["overview"], "strip": page["strip"],
-        "rows": [row for row in page["rows"] if row["task_id"] in visible],
-        "all_tasks": {"href": "#review", "attrs": [("data-action", "review-project"), ("data-id", project["id"])]},
+        "title": project["name"], "category": project.get("category") or (t("系统") if system else ""), "view": "",
+        "action_link": {"label": t("新建任务"), "attrs": [("data-action", "new-task"), ("data-project", project_id)]},
+        "copy": _new_task_copy(project_id, project["name"]),
+        "intro_copy": {"action": "/actions/maintain-project-intro", "fields": [("project", project_id)], "label": t("维护项目介绍")},
+        "groups": groups, "other": other, "cards": list(cards.values()), "aim": board.aim(project.get("overview") or ""),
+        "about": board.plain(_project_about(project, sections)), "entries": entries[:4],
+        "timeline": _timeline(_project_timeline(project, sections))[:3],
+        "health": {"label": t("正常"), "detail": t("本机工作区可读取")} if system else None,
+        "intro_html": board_template.intro(project_intro_sections(project, card_path)),
+        "delivery_count": sum(item["kind"] in ("draft", "formal") for item in files), "input_count": sum(item["kind"] == "input" for item in files),
+        "files_html": library_template.pane({"materials": library_materials(snapshot, project_id), "project": (project_id, project["name"]),
+                                             "forms": _library_forms(), "browser": {"sync_url": False, "controller": "EmberProjectMaterialSwitch"}}) if files or not system else "",
     }
 
 
 def render_project(snapshot: dict, project_id: str) -> dict | None:
-    """The project page, or the system workspace for a registered system."""
-    project = next((item for item in snapshot["projects"] if item["id"] == project_id), None)
-    if project is None:
-        return None
-    if project.get("kind") == "system":
-        return {"kind": "system", "html": system_template.render(system_page(snapshot, project_id))}
-    return {"kind": "project", "html": project_template.render(project_page(snapshot, project_id))}
+    page = project_board_data(snapshot, project_id)
+    return None if page is None else {"html": board_template.project(page)}
 
 
 def _days_ago(task: dict, now: float) -> float:
@@ -454,6 +610,7 @@ def projects_page_data(snapshot: dict) -> dict:
         filters.append(("other", t("未分类"), uncategorized))
     filters.append(("independent", t("独立任务"), 1))
     return {"counts": {"projects": len(projects), "active": sum(task["status"] == "active" for task in tasks), "attention": attention},
+            "head_actions_html": f'<button class="button" type="button" data-new-project>{t("新建项目")}</button>',
             "filters": filters, "empty_html": t("这个分类下还没有项目。"), "cards": cards}
 
 
@@ -480,7 +637,7 @@ def _weekly_summary(snapshot: dict, has_tasks: bool) -> str:
     since = (datetime.now() - timedelta(days=7)).strftime("%Y-%m-%d")
     label = t("再次整理") if latest and str(latest.get("date") or "")[:10] >= since else t("开始整理")
     form = (f'<form class="action-form" id="weekly-prompt-form" data-execution-confirm data-execution-label="{label}">'
-            f'<input type="hidden" name="weekly" value="1">{execution_confirm_button(t("{label}并确认 AI 工具", label=label), disabled=not has_tasks)}</form>')
+            f'<input type="hidden" name="weekly" value="1">{execution_confirm_button(t("复制提示词：{label}", label=label), disabled=not has_tasks)}</form>')
     return (f'<div class="review-weekly-summary"><span class="review-weekly-label">{t("上周整理")}</span><div class="weekly-state">{html.escape(state)}</div>'
             f'<div class="weekly-actions inline"><span class="weekly-action-label">{label}</span>{form}</div></div>')
 
@@ -599,18 +756,11 @@ SETTINGS_HEALTH = (
 )
 
 
-# AI 工具 uses the full workbench's editor; saving and checking go through this package's JSON API (app.js).
-EXECUTION_COPY = {"default_hint": "确认执行时“复制并打开”会使用这里保存的软件。",
-                  "save_hint": "保存才会更新本机余烬配置；不读取或修改软件的模型、登录和权限。"}
-
-
-def render_settings(skills: list[dict], environment: dict) -> str:
-    """设置: the shared shell, status bar, AI 工具 editor and Skills module. 检查更新 is the version line in the sidebar."""
+def render_settings(skills: list[dict]) -> str:
+    """设置: the shared shell, status bar and Skills module. 检查更新 is the version line in the sidebar."""
     scroll = lambda target: [("data-action", "scroll-to"), ("data-id", target)]
     return settings_template.render({
-        "nav": [{"href": "#settings", "label": t("AI 工具"), "attrs": scroll("execution")},
-                {"href": "#settings", "label": "Skills", "attrs": scroll("skills")}],
-        "execution_html": settings_template.execution({"environment": environment, "config_path": environment.get("config_path", ""), "copy": {key: t(value) for key, value in EXECUTION_COPY.items()}}),
+        "nav": [{"href": "#settings", "label": "Skills", "attrs": scroll("skills")}],
         "health_html": t(SETTINGS_HEALTH),
         "skills": {
             # Registration is not proof that a model is signed in or can run; professional Skills are the user's own.
@@ -626,12 +776,12 @@ def render_settings(skills: list[dict], environment: dict) -> str:
 # ---------- 页面外壳 ----------
 # The document and sidebar come from the full workbench's shell template. The workspace list is filled
 # by app.js from render_sidebar(), which takes the favorites the browser keeps for this workspace.
-SHARED_SCRIPTS = ("ember-ui", "sidebar", "execution-confirm", "task-detail", "home", "task-overview", "projects", "project",
-                  "system", "review", "library", "settings", "executor-settings")
-PAGE_STYLES = ("task-detail:task", "projects:projects", "project:project", "system:system", "settings:settings", "executor-settings:settings")
+SHARED_SCRIPTS = ("ember-ui", "sidebar", "execution-confirm", "new-project", "board", "task-detail", "home", "task-overview", "projects", "project",
+                  "system", "review", "library", "settings")
+PAGE_STYLES = ("board:board", "task-detail:task", "projects:projects", "project:project", "system:system", "settings:settings")
 # (route, sidebar label, catalog key): the short Chinese labels match the full workbench; English keeps
 # the page names (Projects, Review, Library), since 项目 and 资料 alone translate differently elsewhere.
-PRIMARY_PAGES = (("home", "任务台", "任务台"), ("projects", "项目", "项目视图"), ("review", "整理", "任务检视"),
+PRIMARY_PAGES = (("home", "首页", "首页"), ("projects", "项目", "项目视图"), ("review", "整理", "任务检视"),
                  ("library", "资料", "资料浏览"), ("settings", "设置", "设置"))
 CATEGORY_CLASSES = ("account_operations", "course_teaching", "novel_writing", "system_building")
 WORKBENCH_DIALOG = ('<dialog id="workbench-dialog" class="paper-dialog workbench-dialog" aria-labelledby="dialog-title">'
@@ -646,7 +796,7 @@ def render_index() -> str:
         "nav_id": "sidebar-nav", "nav_attrs": [("aria-label", t("页面与工作区"))],
         "primary": [{"label": label if i18n.language() == i18n.DEFAULT else t(source), "href": f"#{key}",
                      "attrs": [("data-nav", key)]} for key, label, source in PRIMARY_PAGES],
-        "workspace_id": "workspace-nav",
+        "workspace_id": "workspace-nav", "workspace_action": {"label": t("新建项目"), "attrs": [("data-new-project", None)]},
         "runtime_label": t("工作区状态"),
         "runtime_html": t('<span id="workspace-state" class="machine">正在读取工作区…</span><button id="update-button" class="sync-state version-update" type="button" data-action="check-update"></button>'),
     })
@@ -660,7 +810,7 @@ def render_index() -> str:
         "sidebar_after_html": '<script src="ember_ui/sidebar-state.js"></script>',
         "main": {"class": "shell app-main", "attrs": [("tabindex", "-1")]},
         "content_html": t('<div class="loading-state" role="status">正在读取工作区…</div>'),
-        "after_main_html": WORKBENCH_DIALOG.replace("{close}", t("关闭弹窗")) + shell_template.execution_dialog({"configure_href": "#settings"}),
+        "after_main_html": WORKBENCH_DIALOG.replace("{close}", t("关闭弹窗")) + shell_template.execution_dialog() + shell_template.new_project_dialog(""),
         "scripts": ([{"src": "i18n-catalog.js"}, {"src": "i18n.js"}] if english else [])
                    + [{"src": f"ember_ui/{name}.js"} for name in SHARED_SCRIPTS] + [{"src": "app.js"}],
     })

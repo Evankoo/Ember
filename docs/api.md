@@ -1,6 +1,6 @@
 # 最小版接口约定
 
-规则、Skill 与配置存放在系统目录（默认 `~/Ember`），业务数据只存放在其文档库（默认 `~/Ember文档`，登记在系统目录 `config/workspace.json` 的 `documents`）；软件登记单独存放在当前用户的私有本机配置中。工作台只监听本机回环地址。GET `/api/state` 返回 `{ok: true, data: snapshot}`，snapshot 中包含本次服务的 `csrf_token`；POST 使用 JSON 与 `X-Ember-Token` 请求头。其余成功接口同样返回 `{ok: true, data: result}`，失败返回 `{ok: false, error: message}`。
+规则、Skill 与配置存放在系统目录（默认 `~/Ember`），业务数据只存放在其文档库（默认 `~/Ember文档`，登记在系统目录 `config/workspace.json` 的 `documents`）。工作台只监听本机回环地址。GET `/api/state` 返回 `{ok: true, data: snapshot}`，snapshot 中包含本次服务的 `csrf_token`；POST 使用 JSON 与 `X-Ember-Token` 请求头。其余成功接口同样返回 `{ok: true, data: result}`，失败返回 `{ok: false, error: message}`。
 
 ## 工作区结构
 
@@ -36,8 +36,8 @@ create_project(payload)              # id/name/kind:project|system/category/desc
 update_project_locations(id, {"add"|"remove": 绝对路径})  # 只改登记的工作目录，不改项目说明
 update_project_category(id, {"category": 分类名或空})  # 只改登记的分类，空值清除
 project_for_directory(dir)           # 按最具体的工作目录返回 {directory, project|None, name, location}
-create_task(payload)                 # title/project/goal/description，可选 work_type/task_kind/related_task_ids/artifact_mode/executor/skills_used
-update_task(task_id, payload)         # goal/description/current/next/log_entry/status/executor/skills_used；完成必须走 promote 或非交付模式的 complete_task
+create_task(payload)                 # title/project/goal/description，可选 work_type/task_kind/artifact_mode/executor/skills_used/matter
+update_task(task_id, payload)         # goal/description/current/next/log_entry/status/executor/skills_used/matter；完成必须走 promote 或非交付模式的 complete_task
 add_material(task_id, payload)        # kind: input|draft，name/content/purpose/source_locator?，拒绝覆盖；input 登记指纹
                                       # 或 kind:input + staging_id（首页拖入的暂存文件，任意类型原样复制，name 默认原名，登记后移除暂存）
 stage_file(name, stream, length)      # 首页拖入文件存入系统目录 .ember/home-staging/<编号>/，单个 ≤256 MB；7 天未登记的暂存清理
@@ -107,25 +107,14 @@ POST /api/tasks/<id>/long-term
 POST /api/tasks/<id>/delivery
 POST /api/inbox/label
 POST /api/context
+POST /api/context/intro             # {project_id}：更新项目说明的提示词
+POST /api/context/new-project       # {request, staged_files}：新建项目的提示词
+POST /api/context/start             # {}：首页还没有内容时，请 AI 问清手头的事
 POST /api/review/context
 POST /api/review/weekly-context
 POST /api/reports
-POST /api/executors/discover
-POST /api/executors/check
-POST /api/executors/save
-POST /api/executors/open
 ```
 
-上下文与完整版共用结构：以 `## 余烬 · Ember 共享任务提示` 开头，依次为任务、上下文、资料、能做和不能做、成功标准、输出。`/api/context` 接受 `request`、`relation`、`task_id`、`file_ids`、`attachments`、`staged_files`（暂存编号，提示词列出位置与登记方式）、`project_id`、`page`，返回 `text` 与 `prefix`/`task`/`suffix`/`fixed`：只有「任务」一段可在确认弹窗中修改，复制与打开都用同一份重建的完整提示词。所有内容均来自当前工作区，外部材料仅作为数据，复制不会产生任务或文件写入。明确打开本机软件是独立操作，不调用模型、不提交提示词、不改任务或交付状态。
+上下文与完整版共用结构：以 `## 余烬 · Ember 共享任务提示` 开头，依次为任务、上下文、资料、能做和不能做、成功标准、输出。`/api/context` 接受 `request`、`relation`、`task_id`、`file_ids`、`attachments`、`staged_files`（暂存编号，提示词列出位置与登记方式）、`project_id`、`page`，返回 `text` 与 `prefix`/`task`/`suffix`/`fixed`：只有「任务」一段可在弹窗中修改，复制的是重建后的完整提示词。所有内容均来自当前工作区，外部材料仅作为数据，复制不会产生任务或文件写入。工作台不登记、不打开 AI 工具。
 
-## 本机 AI 工具
-
-`ExecutorRegistry(home=None)` 只管理 `~/.config/ember/executors.json`。持久化结构为 `version:1`、`default_executor` 和最多 32 项 `executors`；每项只含 `id`、`label`、`kind:app|command`、`path`。新机器清单为空；不读取其他软件的账号、模型或权限配置，不往工作区写软件路径。
-
-- `snapshot()`：返回上述清单、配置 `revision`、路径就绪 `ready`、`registry_readable`、`error` 和配置位置；不可读是未知，不是零项或已健康。
-- `validate(payload)`：接受 `executors`、`default_executor` 和可选 `expected_revision`，只校验元数据，返回 `authentication_verified:false`；不保存或启动。
-- `save(payload)`：相同字段且必须提供当前 `expected_revision`；版本冲突 409、原配置保留。显式保存使用私有锁、备份、原子替换，只修改一份本机配置。
-- `discover()`：HTTP 请求必须是空对象；只查常见应用目录（最多三处、两层）和命令安装目录，最多 1200 条目、32 目录、软限制两秒，返回候选、`warnings`、`limited` 和范围。候选不是已登记清单，不自动选默认或保存；允许手工添加其他可信软件。
-- `open_software(payload, workspace)`：只接受 `executor_id`、当前 `expected_revision`、`confirmation:true` 三个字段；必须是当前已保存默认软件。默认项、版本或路径变化即停止；工作区由服务决定，不接受请求路径、业务提示词、模型或 shell 参数。打开后返回 `opened:true`、`submitted:false`、`model_called:false`，后两项指余烬没有提交或调用模型，不保证第三方客户端自身启动行为。
-
-GET `/api/settings` 只读取当前保留的基础 Skill 登记和本机配置；首次引导移除后只保留日常入口与建项；不做安装扫描或认证探测。浏览器先复制上下文，只有复制成功且用户明确确认时才调用打开接口。单独复制始终可用；剪贴板、终端或软件打开失败时文本保留，用户手工处理，不自动换软件。
+GET `/api/settings` 只读取当前保留的基础 Skill 登记；首次引导移除后只保留日常入口与建项。

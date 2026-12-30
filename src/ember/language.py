@@ -85,6 +85,7 @@ EN = Vocabulary(
         "项目总览": "Project Overview", "当前概况": "Current Overview", "系统总览": "System Overview",
         "工作位置与入口": "Locations and Entry Points", "系统入口": "System Entry Points",
         "范围与要求": "Scope and Requirements", "当前阶段": "Current Stage", "时间线": "Timeline",
+        "想做成什么": "What It Should Become", "事项": "Workstreams",
     },
 )
 

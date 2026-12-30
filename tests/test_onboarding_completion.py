@@ -11,7 +11,6 @@ import unittest
 from unittest.mock import patch
 
 from ember.bootstrap import PACKAGE, install_workspace_contract, verify_workspace_contract
-from ember.executors import ExecutorRegistry
 from ember.onboarding_completion import INIT, PENDING, main, remove_init_skill
 from ember.server import LocalServer, workspace_lock
 from ember.store import Workspace, WorkspaceError
@@ -234,7 +233,7 @@ class OnboardingCompletionTests(unittest.TestCase):
         self.assertTrue((self.workspace.path / INIT).exists())
 
     def test_http_requires_token_and_settings_health_state_remain_available(self):
-        server = LocalServer(self.workspace, 0, executor_registry=ExecutorRegistry(self.root / "home"))
+        server = LocalServer(self.workspace, 0)
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
         def request(path, payload=None, token=None):

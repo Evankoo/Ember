@@ -34,7 +34,7 @@ function mount(root){
     const source=completeRows||rows;
     if(reset){limit=batch;scroll.scrollTop=0;}
     const query=search.value.trim().toLowerCase(),projectValue=project.value,typeValue=workType.value,view=activeView(query);
-    matches=source.filter(row=>(!query||row.dataset.overviewSearch.includes(query))&&(!projectValue||row.dataset.overviewProject===projectValue)&&(!typeValue||row.dataset.overviewType===typeValue)&&(view==='all'||(view==='open'?row.dataset.overviewStatus!=='completed':view==='stale'?row.dataset.overviewStale==='1':view==='long_term'?row.dataset.overviewLongTerm==='1':row.dataset.overviewStatus===view)));
+    matches=source.filter(row=>query.split(/\s+/).every(word=>row.dataset.overviewSearch.includes(word))&&(!projectValue||row.dataset.overviewProject===projectValue)&&(!typeValue||row.dataset.overviewType===typeValue)&&(view==='all'||(view==='open'?row.dataset.overviewStatus!=='completed':view==='stale'?row.dataset.overviewStale==='1':view==='long_term'?row.dataset.overviewLongTerm==='1':row.dataset.overviewStatus===view)));
     if(source!==rows){tbody.replaceChildren(...source);rows=source;}
     rows.forEach(row=>row.classList.add('hidden'));
     matches.slice(0,limit).forEach(row=>row.classList.remove('hidden'));

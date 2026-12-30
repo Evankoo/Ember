@@ -172,7 +172,7 @@ const app = (() => {
     document.getElementById("workspace-state").textContent = data().workspace_name || "本地工作区";
     renderVersion();
     for (const link of document.querySelectorAll("[data-nav]")) {
-      // As in the workbench: a project page highlights only the project; a task page highlights 任务台 and its project.
+      // As in the workbench: a project page highlights only the project; a task page highlights 首页 and its project.
       const active = link.dataset.nav === state.route || (state.route === "task" && link.dataset.nav === "home");
       link.classList.toggle("active", active);
       if (active) link.setAttribute("aria-current", "page"); else link.removeAttribute("aria-current");
@@ -189,8 +189,8 @@ const app = (() => {
 
   function route() {
     const hash = location.hash.replace(/^#/, "") || "home";
-    const [name, id] = hash.split("/");
-    state.route = name; state.id = id ? decodeURIComponent(id) : "";
+    const [name, id, ...rest] = hash.split("/");
+    state.route = name; state.id = id ? decodeURIComponent(id) : ""; state.rest = rest.map(decodeURIComponent);
     setMenu(false);
     if (dialog.open) closeDialog();
     const executionDialog = document.getElementById("executionConfirmDialog");
@@ -202,17 +202,17 @@ const app = (() => {
 
 
 
-  /* ---------- 任务台 ---------- */
+  /* ---------- 首页 ---------- */
   /* Rendered on the server with the full workbench's template (ember_ui/pages/home.py) and driven by
      its scripts (ember_ui/home.js, task-overview.js). This page supplies search, previews, dropped
-     files, the prompt preview and what happens after confirmation, from the local workspace. */
+     files and the prompt preview from the local workspace. */
   const homeAttachments = new Map();
   const homeHooks = {
     search: query => api(`api/home/search?q=${encodeURIComponent(query)}`),
     taskPreview: id => api(`api/home/task-preview?id=${encodeURIComponent(id)}`),
     materialPreview: item => api(item.preview_url),
     // Any file is kept in the system directory until a task registers it; small text files also go into the prompt.
-    async stageFile(file) {
+    async stageFile(file, inPrompt = true) {
       if (!file.size) throw new Error("空文件，未加入");
       if (file.size > STAGING_LIMIT) throw new Error("超过 256 MB，未加入");
       const response = await fetch("api/home/stage-file", { method: "POST", body: file,
@@ -222,8 +222,8 @@ const app = (() => {
       if (!response.ok || !result.ok) throw new Error(result.error || `暂存失败（${response.status}）`);
       const staged = result.data, used = [...homeAttachments.values()].reduce((sum, item) => sum + item.text.length, 0);
       let text = "";
-      if (TEXT_FILE.test(file.name) && file.size <= 1048576) { text = await file.text(); if (used + text.length > ATTACHMENT_LIMIT) text = ""; }
-      homeAttachments.set(staged.staging_id, { name: file.name, text });
+      if (inPrompt && TEXT_FILE.test(file.name) && file.size <= 1048576) { text = await file.text(); if (used + text.length > ATTACHMENT_LIMIT) text = ""; }
+      if (inPrompt) homeAttachments.set(staged.staging_id, { name: file.name, text });
       return staged;
     },
     async previewPrompt(form) {
@@ -234,21 +234,39 @@ const app = (() => {
       const attachments = staged.map(id => homeAttachments.get(id)).filter(item => item?.text);
       const payload = { request: String(fields.get("request_text") || "").trim(), relation, file_ids: fileIds, attachments, staged_files: staged, page: "home" };
       if (relation !== "new") payload.task_id = taskId;
-      return executionPreview(form, payload);
+      return promptPreview(payload);
     },
-    dispatch: (form, prompt) => openWithPrompt(prompt, executionPrompts.get(form)?.environment),
   };
 
+  /* The board (ember_ui/pages/board.py, board.js) asks for a prompt by action name, as the full workbench does. */
+  const boardPrompt = fields => {
+    const value = Object.fromEntries(fields);
+    switch (value.action_path) {
+      case "/actions/start": return api("api/context/start", {});
+      case "/actions/maintain-project-intro": return api("api/context/intro", { project_id: value.project });
+      case "/actions/continue-task": return api("api/context", taskRequest(value.task_id, []).payload);
+      default: return api("api/context", projectRequest(value.project, value.matter).payload);
+    }
+  };
+  const boardOptions = { address: false, prompt: async fields => (await boardPrompt(fields)).text, search: async query => (await api(`api/board/search?q=${encodeURIComponent(query)}`)).html };
+  window.EmberNewProject.stage = file => homeHooks.stageFile(file, false);
+  window.EmberNewProject.prompt = async form => { const fields = new FormData(form); return (await api("api/context/new-project", { request: String(fields.get("request_text") || ""), staged_files: fields.getAll("staged_file_id").map(String) })).text; };
+
+  // #home, or #home/all/<search>/<project> for the 全部任务卡 tab with its filters filled in.
   async function renderHome() {
-    main.className = "shell app-main home-page";
+    main.className = "shell app-main home-page board-page";
     let page;
     try { page = await api("api/pages/home"); }
-    catch (error) { if (state.route === "home") main.innerHTML = `<section class="panel load-error"><h1>任务台读取失败</h1><p class="form-error">${esc(error.message)}</p></section>`; return; }
+    catch (error) { if (state.route === "home") main.innerHTML = `<section class="panel load-error"><h1>首页读取失败</h1><p class="form-error">${esc(error.message)}</p></section>`; return; }
     if (state.route !== "home") return;
-    state.home?.destroy(); state.overview?.destroy();
+    for (const key of ["home", "overview", "board"]) state[key]?.destroy();
     main.innerHTML = page.html;
+    const all = state.id === "all", [query = "", projectId = ""] = state.rest;
+    if (all && (query || projectId)) history.replaceState(null, "", `${location.pathname}?${new URLSearchParams({ ...(query && { q: query }), ...(projectId && { project: projectId, status: "completed" }) })}${location.hash}`);
     state.home = window.EmberHome.mount(document.getElementById("homeCommandForm"), homeHooks);
     state.overview = window.EmberTaskOverview.mount(document.getElementById("homeAllTasks"));
+    state.board = window.EmberBoard.mount(main.querySelector("[data-board]"), boardOptions);
+    if (all) state.board.go("all");
   }
 
   /* ---------- 检查更新 ---------- */
@@ -374,24 +392,24 @@ const app = (() => {
   }
 
   /* ---------- 项目页 ---------- */
-  /* Rendered on the server with the full workbench's template (ember_ui/pages/project.py); the tabs and
-     task filters are ember_ui/project.js. The 交付文件 / 输入资料 tabs hand over to this page's own file
-     browser through the same hook the full workbench uses. */
+  /* Rendered on the server with the full workbench's template (ember_ui/pages/board.py) for projects and
+     systems alike. The 文件 tab hands over to this page's own file browser through the hook the full
+     workbench uses. #project/<id>/<matter> opens that 事项. */
   async function renderProject() {
     const p = project(state.id), id = state.id;
-    main.className = `shell app-main project-workspace-page paper-management-page`;
+    main.className = "shell app-main board-page paper-management-page";
     if (!p) { main.innerHTML = `<section class="panel project-intro-card"><h1>找不到项目</h1><p>该项目不在当前工作区。</p><a href="#projects">返回项目</a></section>`; return; }
     let page;
     try { page = await api(`api/pages/project?id=${encodeURIComponent(id)}`); }
     catch (error) { if (state.route === "project" && state.id === id) main.innerHTML = `<section class="panel load-error"><h1>项目页读取失败</h1><p class="form-error">${esc(error.message)}</p></section>`; return; }
     if (state.route !== "project" || state.id !== id) return;
-    pageStyle(page.kind);
-    main.className = `shell app-main ${page.kind === "system" ? "system-workspace-page" : "project-workspace-page"} paper-management-page`;
     main.innerHTML = page.html;
     document.title = `${p.name} · 余烬`;
     const files = main.querySelector("[data-library-browser]");
     if (files) state.library = window.EmberLibrary.mount(files, libraryHooks);
-    (page.kind === "system" ? window.EmberSystem : window.EmberProject).mount(main);
+    state.board = window.EmberBoard.mount(main.querySelector("[data-board]"), boardOptions);
+    const matter = state.rest[0] && document.getElementById(`matter-${state.rest[0]}`);
+    if (matter) { matter.open = true; matter.scrollIntoView({ block: "start" }); }
   }
 
   /* ---------- 文件预览 ---------- */
@@ -440,7 +458,7 @@ const app = (() => {
   async function renderTask() {
     const item = task(state.id), id = state.id;
     main.className = "shell app-main task-detail-page paper-management-page";
-    if (!item) { main.innerHTML = `<section class="panel task-current-pane"><h1>找不到任务</h1><p>该任务不在当前工作区。</p><a href="#home">返回任务台</a></section>`; return; }
+    if (!item) { main.innerHTML = `<section class="panel task-current-pane"><h1>找不到任务</h1><p>该任务不在当前工作区。</p><a href="#home">返回首页</a></section>`; return; }
     // The page itself is rendered on the server with the shared template (ember_ui/pages/task_detail.py).
     let page;
     try { page = await api(`api/pages/task?id=${encodeURIComponent(id)}`); }
@@ -457,46 +475,36 @@ const app = (() => {
     }) : null;
   }
 
-  /* ---------- 确认执行 ---------- */
-  /* The full workbench's confirmation dialogs (ember_ui/execution-confirm.js on the task, project and
-     library pages; ember_ui/home.js on the home page) ask this page for the prompt. After the user
-     confirms, the prompt is copied and then the saved software is opened; nothing calls a model. */
-  const executionPrompts = new WeakMap();
-  async function executionPreview(form, payload, title = "", scope = "") {
-    const [prompt, settings] = await Promise.all([payload.weekly ? api("api/review/weekly-context", {}) : payload.review ? api("api/review/context", { task_ids: payload.task_ids }) : api("api/context", payload), api("api/settings")]);
-    const environment = settings.execution_environment, software = environment.executors.find(entry => entry.id === environment.default_executor);
-    executionPrompts.set(form, { prompt, environment });
-    return { fixed_prompt_html: markdown(prompt.fixed), fixed_prompt: prompt.fixed, task: prompt.task, prompt_prefix: prompt.prefix, prompt_suffix: prompt.suffix,
-             title, scope, executor_ready: Boolean(environment.ready && software), executor: environment.default_executor || "",
-             executor_label: software?.label || "", executor_path: software?.path || "", executor_error: environment.error || "" };
-  }
-  // Two separate results, reported in turn: copying, then opening.
-  async function openWithPrompt(text, environment) {
-    if (!environment?.ready || !text.trim()) { notice("提示词还没有生成，或还没有可用的执行软件。", true); return; }
-    if (!(await window.EmberUI.copyPrompt(text))) { notice("复制失败：浏览器没能写入剪贴板，因此没有打开软件。请重新打开确认弹窗，用“复制提示词”手动复制。", true); return; }
-    try {
-      const opened = await api("api/executors/open", { executor_id: environment.default_executor, expected_revision: environment.revision, confirmation: true });
-      notice(`已复制并打开 ${opened.label}。请手工粘贴、发送；没有调用模型。`);
-    } catch (error) { notice(`已复制提示词；打开失败：${error.message}`, true); }
+  /* ---------- 复制提示词 ---------- */
+  /* The full workbench's prompt dialogs (ember_ui/execution-confirm.js on the task, project and library
+     pages; ember_ui/home.js on the home page) ask this page for the prompt and copy it. The user pastes
+     it into any AI tool; nothing is opened and nothing calls a model. */
+  async function promptPreview(payload, title = "", scope = "") {
+    const prompt = await (payload.intro ? api("api/context/intro", { project_id: payload.intro }) : payload.weekly ? api("api/review/weekly-context", {}) : payload.review ? api("api/review/context", { task_ids: payload.task_ids }) : api("api/context", payload));
+    return { fixed_prompt_html: markdown(prompt.fixed), fixed_prompt: prompt.fixed, task: prompt.task, prompt_prefix: prompt.prefix, prompt_suffix: prompt.suffix, title, scope };
   }
   // What a confirmation form asks for: continue a task, start in a project, or work on selected files.
+  function taskRequest(taskId, fileIds, createNew = false) {
+    const t = task(taskId);
+    if (!t) throw new Error("该任务已不在当前工作区，请刷新页面。");
+    const based = t.status === "completed" || createNew;
+    return { payload: { request: based ? localized(`基于${t.status === "completed" ? "已完成任务" : "所选文件"}准备新工作：${t.title}`) : t.next || localized(`继续推进：${t.title}`),
+                        relation: based ? "based" : "continue", task_id: t.id, file_ids: fileIds, page: "task" },
+             title: `${based ? "基于" : "继续"} · ${t.title}`, scope: `任务 ${t.id} · 所选文件 ${fileIds.length} 个` };
+  }
+  function projectRequest(projectId, matter = "") {
+    const p = project(projectId);
+    return { payload: { request: localized(`在「${projectName(projectId)}」中开始一项新工作：先读取${p?.kind === "system" ? "系统" : "项目"}说明，等待我补充具体要求。`), relation: "new", project_id: projectId, file_ids: [], page: "project", ...(matter && { matter }) },
+             title: `新任务 · ${projectName(projectId)}`, scope: `${p?.kind === "system" ? "系统" : "项目"} ${projectId}` };
+  }
   function executionRequest(form) {
     const fields = new FormData(form);
     if (fields.has("weekly")) return { payload: { weekly: true }, title: "每周整理", scope: "未完成任务和最近 7 天更新的任务" };
-    const taskId = String(fields.get("task_id") || ""), projectId = String(fields.get("project_id") || "");
+    if (form.getAttribute("action") === "/actions/maintain-project-intro") return { payload: { intro: String(fields.get("project")) }, title: `维护项目介绍 · ${projectName(String(fields.get("project")))}`, scope: `项目 ${fields.get("project")}` };
+    const taskId = String(fields.get("task_id") || "");
     if (taskId) {
-      const t = task(taskId);
-      if (!t) throw new Error("该任务已不在当前工作区，请刷新页面。");
       const fileIds = fields.getAll("selection").map(value => { try { const item = JSON.parse(value); return outputAt(item.task_id, item.path)?.id; } catch { return undefined; } }).filter(Boolean);
-      const based = t.status === "completed" || fields.has("create_new_task");
-      return { payload: { request: based ? localized(`基于${t.status === "completed" ? "已完成任务" : "所选文件"}准备新工作：${t.title}`) : t.next || localized(`继续推进：${t.title}`),
-                          relation: based ? "based" : "continue", task_id: t.id, file_ids: fileIds, page: "task" },
-               title: `${based ? "基于" : "继续"} · ${t.title}`, scope: `任务 ${t.id} · 所选文件 ${fileIds.length} 个` };
-    }
-    if (projectId) {
-      const p = project(projectId);
-      return { payload: { request: localized(`在「${projectName(projectId)}」中开始一项新工作：先读取${p?.kind === "system" ? "系统" : "项目"}说明，等待我补充具体要求。`), relation: "new", project_id: projectId, file_ids: [], page: "project" },
-               title: `新任务 · ${projectName(projectId)}`, scope: `${p?.kind === "system" ? "系统" : "项目"} ${projectId}` };
+      return taskRequest(taskId, fileIds, fields.has("create_new_task"));
     }
     const reviewIds = fields.getAll("selected_task_id").map(String);
     if (reviewIds.length) return { payload: { task_ids: reviewIds, review: true }, title: "整理所选任务", scope: `所选任务 ${reviewIds.length} 项` };
@@ -504,11 +512,7 @@ const app = (() => {
     return { payload: { request: localized("请先核对所选资料，再按我的要求处理："), relation: "new", file_ids: fileIds, page: "library" },
              title: "基于所选资料新建", scope: `所选资料 ${fileIds.length} 项` };
   }
-  window.EmberRunner.preview = async form => { const request = executionRequest(form); return executionPreview(form, request.payload, request.title, request.scope); };
-  function dispatchExecution(form) {
-    const saved = executionPrompts.get(form), edited = form.elements.task_override?.value.trim() || "";
-    openWithPrompt(saved && edited ? saved.prompt.prefix + edited + saved.prompt.suffix : "", saved?.environment);
-  }
+  window.EmberRunner.preview = async form => { const request = executionRequest(form); return promptPreview(request.payload, request.title, request.scope); };
 
   /* ---------- 资料浏览 ---------- */
   /* Rendered on the server with the full workbench's template (ember_ui/pages/library.py) and driven by
@@ -554,28 +558,15 @@ const app = (() => {
 
 
   /* ---------- 设置 ---------- */
-  /* The shell, Skills module and AI 工具 are rendered on the server with the full workbench's template
-     (ember_ui/pages/settings.py); the editor is ember_ui/executor-settings.js, and finding, checking and
-     saving go through this package's JSON API with the revision the page was rendered from. */
+  /* Rendered on the server with the full workbench's template (ember_ui/pages/settings.py). */
   async function renderSettings() {
     main.className = "shell app-main settings-page paper-management-page";
     let page;
     try { page = await api("api/pages/settings"); }
     catch (error) { if (state.route === "settings") main.innerHTML = `<section class="panel load-error"><h1>设置读取失败</h1><p class="form-error">${esc(error.message)}</p></section>`; return; }
     if (state.route !== "settings") return;
-    state.settings?.destroy();
     main.innerHTML = page.html;
     window.EmberSettings.mount(main);
-    const draft = value => ({ ...value, expected_revision: page.revision });
-    state.settings = window.EmberExecutorSettings.mount(main, {
-      discover: () => api("api/executors/discover", {}),
-      check: value => api("api/executors/check", draft(value)),
-      save: async value => {
-        await api("api/executors/save", draft(value));
-        notice("本机环境已保存。客户端模型、账号、会话与任务记录均未修改。");
-        if (state.route === "settings") await renderSettings();
-      },
-    });
   }
 
   // As in the full workbench, a page's own stylesheet applies only on that page.
@@ -584,14 +575,14 @@ const app = (() => {
   }
 
   function renderRoute() {
-    pageStyle({ task: "task", settings: "settings", projects: "projects" }[state.route] || "");
-    for (const key of ["taskMaterials", "home", "overview", "review", "library", "projects", "settings"]) { state[key]?.destroy(); state[key] = null; }
+    pageStyle({ home: "board", project: "board", task: "task", settings: "settings", projects: "projects" }[state.route] || "");
+    for (const key of ["taskMaterials", "home", "overview", "board", "review", "library", "projects"]) { state[key]?.destroy(); state[key] = null; }
     document.body.classList.toggle("paper-management-shell", state.route !== "home");
     const renders = { home: renderHome, projects: renderProjects, project: renderProject, task: renderTask, library: renderLibrary, review: renderReview, settings: renderSettings };
     const render = renders[state.route];
     if (render) render();
-    else { main.className = "shell app-main"; main.innerHTML = `<section class="panel not-found"><h1>页面不存在</h1><p>这个地址不在开源版工作台中。</p><a href="#home">返回任务台</a></section>`; }
-    const heading = state.route === "home" ? "任务台" : main.querySelector("h1")?.textContent || "工作台";
+    else { main.className = "shell app-main"; main.innerHTML = `<section class="panel not-found"><h1>页面不存在</h1><p>这个地址不在开源版工作台中。</p><a href="#home">返回首页</a></section>`; }
+    const heading = state.route === "home" ? "首页" : main.querySelector("h1")?.textContent || "工作台";
     document.title = `${heading} · 余烬`;
   }
 
@@ -703,11 +694,8 @@ const app = (() => {
   document.addEventListener("submit", event => {
     const form = event.target.closest("[data-form]");
     if (form) { event.preventDefault(); submit(form); return; }
-    // Reached only after the shared confirmation dialog: it intercepts the first submit.
     const folder = event.target.closest("[data-task-folder-reveal]");
     if (folder) { event.preventDefault(); api("api/reveal", { task_id: folder.elements.task_id.value, folder: "delivery" }).then(() => notice("已打开文件夹。"), error => notice(error.message, true)); return; }
-    const confirmed = event.target.closest("[data-execution-confirm]");
-    if (confirmed) { event.preventDefault(); dispatchExecution(confirmed); }
   });
   document.addEventListener("click", event => {
     const navigation = event.target.closest('.app-sidebar a[href^="#"]');

@@ -12,6 +12,7 @@ updated_at: '2026-09-24 12:00:00+08:00'
 skills_used:
   - ember
 artifact_mode: none
+matter: review
 ---
 # 活动效果复盘
 
@@ -29,7 +30,8 @@ artifact_mode: none
 
 ## 下一步
 
-补充新品点单数、参与数与匿名反馈，再开始分析。
+- 我：把活动那几天的新品点单数和参与数发过来
+- AI：拿到数据后整理反馈，写出复盘结论
 
 ## 执行日志
 

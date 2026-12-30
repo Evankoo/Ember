@@ -9,10 +9,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import Mock, patch
 
-from ember.executors import ExecutorRegistry
 from ember.server import LocalServer
 from ember.store import Workspace
-from test_executors import software_fixture
 
 try:
     from playwright.sync_api import expect, sync_playwright
@@ -26,11 +24,9 @@ class SettingsBrowserTests(unittest.TestCase):
     def setUpClass(cls):
         cls.temp = tempfile.TemporaryDirectory()
         cls.home = Path(cls.temp.name) / "machine-home"
-        cls.entries = software_fixture(cls.home)
-        cls.registry = ExecutorRegistry(cls.home)
         cls.workspace = Workspace(Path(cls.temp.name) / "workspace")
         cls.workspace.initialize(example=True)
-        cls.server = LocalServer(cls.workspace, 0, executor_registry=cls.registry)
+        cls.server = LocalServer(cls.workspace, 0)
         cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
         cls.thread.start()
         cls.base = f"http://127.0.0.1:{cls.server.server_port}"
@@ -55,7 +51,6 @@ class SettingsBrowserTests(unittest.TestCase):
         cls.temp.cleanup()
 
     def setUp(self):
-        self.registry.path.unlink(missing_ok=True)
         offline = patch("ember.updates.fetch_latest", side_effect=OSError("offline"))
         offline.start()
         self.addCleanup(offline.stop)
@@ -79,13 +74,14 @@ class SettingsBrowserTests(unittest.TestCase):
         self.workspace.update_project_locations("chenyu", {"add": location})
         self.addCleanup(self.workspace.update_project_locations, "chenyu", {"remove": location})
         self.page.goto(self.base + "/#project/chenyu")
-        # Registered after the card was written: shown once, in the location strip.
-        expect(self.page.locator(".project-location-strip code", has_text=location)).to_be_visible()
-        expect(self.page.locator(".context-reader-timeline li")).to_have_count(2)
-        expect(self.page.locator(".project-entry-row")).to_have_count(1)
+        self.page.locator('[data-board-tab="intro"]').click()
+        # Registered after the card was written: shown once, beside the card's own entries.
+        expect(self.page.locator(".project-entry-row code", has_text=location)).to_be_visible()
+        expect(self.page.locator("#intro-timeline .bd-timeline li")).to_have_count(2)
+        expect(self.page.locator(".project-entry-row")).to_have_count(2)
         self.page.goto(self.base + "/#project/studio")
         expect(self.page.locator("main h1")).to_contain_text("栖木")
-        expect(self.page.locator(".project-location-strip code")).to_have_count(0)
+        expect(self.page.locator(".project-entry-row")).to_have_count(1)
         self.assertEqual(self.errors, [])
 
     def test_task_page_fits_just_above_the_drawer_breakpoint(self):
@@ -126,7 +122,7 @@ class SettingsBrowserTests(unittest.TestCase):
         expect(self.page.locator(".home-material-chip.error")).to_have_count(0)
         staged = sorted((self.workspace.path / ".ember/home-staging").glob("*/*"))
         self.assertEqual(sorted(path.name for path in staged), ["参考图.png", "要点.md"])
-        self.page.locator("#homeConfirmOpen").click()
+        self.page.locator("#homePromptLook").click()
         self.page.locator("#homePromptState.ready").wait_for()
         preview = self.page.locator("#homePromptPreview")
         expect(preview).to_contain_text("用户拖入的文件「参考图.png」（11 字节")
@@ -139,11 +135,11 @@ class SettingsBrowserTests(unittest.TestCase):
         for value in ("", "   "):
             self.page.locator("#homeCommandInput").fill(value)
             self.page.locator("#homeConfirmOpen").click()
-            expect(self.page.locator(".toast.show")).to_have_text("请先描述本轮要求")
+            expect(self.page.locator(".toast.show")).to_have_text("先写一句要做什么")
             self.assertFalse(self.page.locator("#homeConfirmDialog").evaluate("node => node.open"))
         self.page.locator("#homeCommandInput").fill("整理活动资料")
         expect(self.page.locator("#homeIntentHint")).to_contain_text("前往任务整理")
-        self.page.locator("#homeConfirmOpen").click()
+        self.page.locator("#homePromptLook").click()
         self.page.locator("#homePromptState.ready").wait_for()
         expect(self.page.locator("#homeTaskInput")).to_have_value("整理活动资料")
         self.page.locator("#homeTaskInput").fill("改过的任务")
@@ -172,22 +168,6 @@ class SettingsBrowserTests(unittest.TestCase):
             self.page.get_by_role("button", name="打开交付文件夹", exact=True).click()
             expect(self.page.locator(".toast.show")).to_have_text("已打开文件夹。")
             self.assertEqual(Path(run.call_args.args[0][-1]), self.workspace.docs / "交付/autumn-plan")
-        self.assert_untouched()
-
-    def test_confirmation_execution_key_stays_compact_beside_the_executor_name(self):
-        self.save_fixture()
-        self.page.goto(self.base + "/#home")
-        self.page.locator("#homeCommandInput").fill("检查按钮比例")
-        self.page.locator("#homeConfirmOpen").click()
-        self.page.locator("#homePromptState.ready").wait_for()
-        for width in (1440, 1000, 390):
-            self.page.set_viewport_size({"width": width, "height": 900})
-            size = self.page.locator("#homeDispatchConfirm").bounding_box()
-            self.assertLessEqual(size["width"], 40)
-            self.assertLessEqual(size["height"], 40)
-            expect(self.page.locator("#homeConfirmExecutor")).to_be_visible()
-            self.assertTrue(self.page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"))
-        self.assertFalse(any(url.endswith("/api/executors/open") for url, _ in self.posts))
         self.assert_untouched()
 
     def test_task_page_previews_files_and_opens_the_drawer_when_narrow(self):
@@ -220,36 +200,60 @@ class SettingsBrowserTests(unittest.TestCase):
         self.assertTrue(self.page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"))
         self.assert_untouched()
 
-    def test_task_continue_uses_the_shared_confirmation_then_copies_and_opens(self):
-        self.save_fixture()
-        opened = {"opened": True, "label": self.entries[1]["label"], "submitted": False, "model_called": False}
-        with patch.object(self.registry, "open_software", return_value=opened) as launch:
-            self.page.goto(self.base + "/#task/autumn-plan")
-            self.page.locator("[data-task-continue-form] [data-execution-confirm-trigger]").click()
-            dialog = self.page.locator("#executionConfirmDialog")
-            expect(dialog).to_have_attribute("open", "")
-            expect(self.page.locator("#executionConfirmFixed")).to_contain_text("能做和不能做")
-            expect(self.page.locator("#executionConfirmAction")).to_have_text("继续 · 秋季内容方案")
-            expect(self.page.locator("#executionConfirmExecutor")).to_have_attribute("data-state", "ready")
-            launch.assert_not_called()
-            self.page.locator("#executionTaskInput").fill("只核对资料，不要修改。")
-            self.page.locator("#executionConfirmDispatch").click()
-            expect(self.page.locator(".toast.show")).to_contain_text("已复制并打开")
-            launch.assert_called_once()
-            payload, _ = launch.call_args.args
-            self.assertEqual(set(payload), {"executor_id", "expected_revision", "confirmation"})
-            copied = self.page.evaluate("window.__copies")[-1]
-            self.assertTrue(copied.startswith("## 余烬 · Ember 共享任务提示\n\n### 任务\n\n只核对资料，不要修改。\n\n### 上下文"))
-            self.assertIn("本轮路由：继续所选任务", copied)
-            self.assertFalse(dialog.evaluate("node => node.open"))
+    def test_task_continue_shows_the_prompt_and_copies_the_edited_task(self):
+        self.page.goto(self.base + "/#task/autumn-plan")
+        self.page.locator("[data-task-continue-form] [data-execution-confirm-trigger]").click()
+        dialog = self.page.locator("#executionConfirmDialog")
+        expect(dialog).to_have_attribute("open", "")
+        expect(self.page.locator("#executionConfirmFixed")).to_contain_text("能做和不能做")
+        expect(self.page.locator("#executionConfirmAction")).to_have_text("继续 · 秋季内容方案")
+        self.page.locator("#executionTaskInput").fill("只核对资料，不要修改。")
+        self.page.locator("#executionConfirmCopy").click()
+        expect(self.page.locator(".toast.show")).to_contain_text("提示词已复制")
+        copied = self.page.evaluate("window.__copies")[-1]
+        self.assertTrue(copied.startswith("## 余烬 · Ember 共享任务提示\n\n### 任务\n\n只核对资料，不要修改。\n\n### 上下文"))
+        self.assertIn("本轮路由：继续所选任务", copied)
+        self.assertFalse(dialog.evaluate("node => node.open"))
+        self.assert_untouched()
+
+    def test_home_copies_at_once_and_settings_registers_no_ai_tool(self):
+        self.page.goto(self.base + "/#home")
+        self.page.locator("#homeCommandInput").fill("请整理当前任务，不要发布或完成它。")
+        self.page.locator("#homeConfirmOpen").click()
+        self.page.wait_for_function("()=>window.__copies.length === 1")
+        self.assertFalse(self.page.locator("#homeConfirmDialog").is_visible())
+        self.preview()
+        self.page.locator("#homePromptCopy").click()
+        self.page.wait_for_function("()=>window.__copies.length === 2")
+        copies = self.page.evaluate("window.__copies")
+        self.assertEqual(copies[0], copies[1])
+        self.assertTrue(copies[0].startswith("## 余烬 · Ember 共享任务提示\n\n### 任务\n\n请整理当前任务"))
+        for width in (1440, 1000, 390):
+            self.page.set_viewport_size({"width": width, "height": 900})
+            self.assertTrue(self.page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"))
+            self.assertTrue(self.page.locator("#homeConfirmOpen").is_visible())
+        self.page.goto(self.base + "/#settings")
+        self.page.locator("#skills").wait_for()
+        self.assertEqual(self.page.locator("#execution, #executorSettingsForm").count(), 0)
+        self.assertFalse(any("/api/executors/" in url for url, _ in self.posts))
+        self.assert_untouched()
+
+    def test_a_refused_clipboard_keeps_the_prompt_for_the_next_press(self):
+        self.page.goto(self.base + "/#home")
+        self.page.locator("#homeCommandInput").fill("复制失败时")
+        self.page.evaluate("()=>{navigator.clipboard.writeText=async()=>{throw new Error('denied')};document.execCommand=()=>false}")
+        self.page.locator("#homeConfirmOpen").click()
+        expect(self.page.locator(".toast.show")).to_contain_text("没复制成功")
+        self.page.evaluate("()=>{navigator.clipboard.writeText=async text=>window.__copies.push(text)}")
+        self.page.locator("#homeConfirmOpen").click()
+        self.page.wait_for_function("()=>window.__copies.length === 1")
         self.assert_untouched()
 
     def test_project_and_library_launchers_use_the_shared_confirmation(self):
         self.page.goto(self.base + "/#project/chenyu")
-        self.page.locator(".project-task-launcher [data-execution-confirm-trigger]").click()
-        expect(self.page.locator("#executionConfirmAction")).to_have_text("新任务 · 晨屿咖啡内容合作")
-        expect(self.page.locator("#executionConfirmFixed")).to_contain_text("项目页")
-        self.page.keyboard.press("Escape")
+        self.page.locator(".bd-head-copy").first.click()
+        self.page.wait_for_function("()=>window.__copies.length === 1")
+        self.assertIn("项目归属：晨屿咖啡内容合作（chenyu）", self.page.evaluate("window.__copies[0]"))
         self.page.goto(self.base + "/#library")
         self.page.locator("#libraryMaterialList [data-material-check]").first.check()
         self.page.locator('[data-library-material-form="delivery"] [data-execution-confirm-trigger]').click()
@@ -294,7 +298,7 @@ class SettingsBrowserTests(unittest.TestCase):
         expect(summary.locator(".weekly-state")).to_contain_text("九月末每周检视")
         expect(summary.locator(".weekly-action-label")).to_have_text("开始整理")
         expect(summary.locator("button")).to_have_count(1)
-        summary.get_by_role("button", name="开始整理并确认 AI 工具", exact=True).click()
+        summary.get_by_role("button", name="复制提示词：开始整理", exact=True).click()
         expect(self.page.locator("#executionConfirmScope")).to_have_text("未完成任务和最近 7 天更新的任务")
         expect(self.page.locator("#executionConfirmFixed")).to_contain_text("save_report")
         self.page.keyboard.press("Escape")
@@ -444,45 +448,69 @@ class SettingsBrowserTests(unittest.TestCase):
         self.assertEqual(slugs(), expected)
         self.assertEqual(self.errors, [])
 
-    def test_project_task_list_filters_without_losing_search_focus(self):
-        self.page.goto(self.base + "/#project/chenyu")
-        rows = self.page.locator(".project-task-table-row:visible")
-        expect(rows).to_have_count(5)
-        search = self.page.locator("#projectTaskSearch")
+    def test_project_page_filters_opens_a_card_and_lists_files(self):
+        self.page.goto(self.base + "/#project/chenyu/review")
+        self.assertTrue(self.page.locator("#matter-review").evaluate("node => node.open"))
+        rows = self.page.locator(".bd-main .bd-card:visible")
+        expect(rows).to_have_count(4)
+        search = self.page.locator("#boardFilterInput")
         search.press_sequentially("秋季")
         expect(rows).to_have_count(3)
-        self.assertEqual(self.page.evaluate("document.activeElement.id"), "projectTaskSearch")
-        self.assertIn("task_q=", self.page.url)
-        self.assertTrue(self.page.url.endswith("#project/chenyu"))
         search.fill("")
-        search.dispatch_event("input")
-        self.page.locator('[data-task-filter="completed"]').click()
-        expect(rows).to_have_count(1)
-        expect(rows.locator("a")).to_have_text("五月内容方案")
-        self.page.locator('[data-project-view-target="delivery"]').click()
+        self.page.locator('[data-board-filter="wait"]').click()
+        expect(rows).to_have_count(2)
+        self.page.locator('[data-board-filter="all"]').click()
+        self.page.locator('[data-board-card="autumn-plan"]').click()
+        peek = self.page.locator("[data-board-peek]")
+        expect(peek).to_contain_text("定新品名称")
+        peek.get_by_role("button", name="复制提示词").click()
+        self.page.wait_for_function("()=>window.__copies.length === 1")
+        self.assertIn("继续所选任务", self.page.evaluate("window.__copies[0]"))
+        self.page.locator("#matter-autumn [data-board-copy]").click()
+        self.page.wait_for_function("()=>window.__copies.length === 2")
+        self.assertIn("所属事项：秋季新一轮（autumn）", self.page.evaluate("window.__copies[1]"))
+        self.page.locator('[data-board-tab="files"]').click()
         expect(self.page.locator('[data-project-panel="materials"] .library-material-row').first).to_be_visible()
-        self.page.locator('[data-project-view-target="tasks"]').click()
-        rows.locator("a").click()
-        expect(self.page.locator("main h1")).to_have_text("五月内容方案")
-        self.assertNotIn("task_filter", self.page.url)
+        self.page.locator('[data-board-tab="intro"]').click()
+        self.page.locator(".bd-doc-tools [data-execution-confirm-trigger]").click()
+        expect(self.page.locator("#executionConfirmFixed")).to_contain_text("我同意才动")
+        self.page.keyboard.press("Escape")
+        self.assertTrue(self.page.url.endswith("#project/chenyu/review"))
         self.assert_untouched()
+
+    def test_home_search_and_the_link_to_every_card(self):
+        self.page.goto(self.base + "/#home")
+        self.page.locator("#boardSearchInput").fill("五月")
+        expect(self.page.locator("#boardSearchResults a.bd-result").first).to_be_visible()
+        self.page.goto(self.base + "/#home/all/%E4%BA%94%E6%9C%88")
+        expect(self.page.locator("#taskOverviewSearch")).to_have_value("五月")
+        expect(self.page.locator("#taskOverviewRows tr:visible", has_text="五月内容方案")).to_have_count(1)
+        self.assert_untouched()
+
+    def test_new_project_dialog_stages_files_and_copies_a_prompt(self):
+        self.page.goto(self.base + "/#home")
+        self.page.locator(".sidebar-group-add").click()
+        dialog = self.page.locator("#newProjectDialog")
+        dialog.locator("textarea").fill("虚构读书会")
+        self.page.evaluate("()=>{const data=new DataTransfer();data.items.add(new File(['虚构'],'书单.md'));document.getElementById('newProjectDrop').dispatchEvent(new DragEvent('drop',{bubbles:true,cancelable:true,dataTransfer:data}))}")
+        self.page.locator(".new-project-file input").wait_for(state="attached")
+        dialog.locator("[type=submit]").click()
+        self.page.wait_for_function("()=>window.__copies.length === 1")
+        copied = self.page.evaluate("window.__copies[0]")
+        self.assertIn("> 虚构读书会", copied)
+        self.assertIn("用户拖入的文件「书单.md」", copied)
+        self.assertFalse(dialog.is_visible())
+        self.assertEqual(len(self.workspace.snapshot()["projects"]), 2)
+        self.workspace.clean_staging()
 
     def workspace_bytes(self):
         return {str(path): hashlib.sha256(path.read_bytes()).hexdigest()
                 for root in (self.workspace.path, self.workspace.docs) for path in root.rglob("*") if path.is_file()}
 
-    def settings(self):
-        self.page.goto(self.base + "/#settings")
-        self.page.locator("#executorCurrentEnvironment[data-environment-state]").wait_for()
-
-    def save_fixture(self):
-        return self.registry.save({"executors": self.entries, "default_executor": "other-cli",
-                                   "expected_revision": self.registry.snapshot()["revision"]})
-
     def preview(self):
         self.page.goto(self.base + "/#home")
         self.page.locator("#homeCommandInput").fill("请整理当前任务，不要发布或完成它。")
-        self.page.locator("#homeConfirmOpen").click()
+        self.page.locator("#homePromptLook").click()
         self.page.locator("#homePromptState.ready").wait_for()
 
     def assert_untouched(self):
@@ -492,7 +520,7 @@ class SettingsBrowserTests(unittest.TestCase):
         self.assertEqual(self.errors, [])
 
     def test_five_public_pages_and_retired_archive_route_on_desktop_and_mobile(self):
-        routes = {'home': '想让 AI 帮你做什么', 'projects': '项目视图', 'review': '任务整理', 'library': '资料浏览', 'settings': '设置'}
+        routes = {'home': '首页', 'projects': '项目视图', 'review': '任务整理', 'library': '资料浏览', 'settings': '设置'}
         for width in (1440, 1024, 390):
             self.page.set_viewport_size({'width': width, 'height': 1000})
             for route, title in routes.items():
@@ -506,7 +534,7 @@ class SettingsBrowserTests(unittest.TestCase):
             self.page.locator('#main-content h1', has_text='页面不存在').wait_for()
             self.page.locator('#main-content a[href="#home"]').focus()
             self.page.keyboard.press('Enter')
-            self.page.locator('#homeAllTasks').wait_for()
+            self.page.locator('#homeCommandForm').wait_for()
         self.assert_untouched()
 
     def test_empty_workspace_pages_have_no_archive_or_automatic_writes(self):
@@ -514,7 +542,7 @@ class SettingsBrowserTests(unittest.TestCase):
             workspace = Workspace(Path(temporary) / 'empty')
             workspace.initialize()
             before = {str(p.relative_to(workspace.path)): p.read_bytes() for p in workspace.path.rglob('*') if p.is_file()}
-            server = LocalServer(workspace, 0, executor_registry=ExecutorRegistry(Path(temporary) / 'home'))
+            server = LocalServer(workspace, 0)
             thread = threading.Thread(target=server.serve_forever, daemon=True)
             thread.start()
             try:
@@ -562,7 +590,7 @@ class SettingsBrowserTests(unittest.TestCase):
             (app / 'installation.json').write_text(json.dumps(receipt))
             record_installation(workspace, receipt)
             self.assertEqual(workspace.snapshot()['tasks'], [])
-            server = LocalServer(workspace, 0, executor_registry=ExecutorRegistry(Path(temporary) / 'home'))
+            server = LocalServer(workspace, 0)
             thread = threading.Thread(target=server.serve_forever, daemon=True)
             thread.start()
             base = f'http://127.0.0.1:{server.server_port}'
@@ -587,8 +615,9 @@ class SettingsBrowserTests(unittest.TestCase):
                     self.page.set_viewport_size({'width': width, 'height': 1000})
                     self.page.goto(base + '/#home')
                     self.page.reload()
-                    self.page.locator('#taskOverviewRows', has_text='余烬首次使用').wait_for()
-                    self.assertEqual(self.page.locator('#taskOverviewCount').inner_text(), '显示 1 / 1 条')
+                    self.page.locator('#taskOverviewRows', has_text='余烬首次使用').wait_for(state='attached')
+                    self.page.locator('.bd-start').wait_for()
+                    self.assertEqual(self.page.locator('#taskOverviewCount').text_content(), '显示 1 / 1 条')
                     self.page.goto(base + '/#task/' + first['id'])
                     self.page.locator('#main-content h1', has_text='余烬首次使用').wait_for()
                     self.assertIn('等待用户检查任务卡', self.page.locator('#main-content').inner_text())
@@ -630,164 +659,4 @@ class SettingsBrowserTests(unittest.TestCase):
                 server.shutdown()
                 server.server_close()
                 thread.join()
-        self.assert_untouched()
-
-    def test_empty_manual_check_save_and_saved_summary_share_light_buttons(self):
-        self.settings()
-        self.assertEqual(self.page.locator("#executorDefaultSoftware option").count(), 1)
-        self.assertFalse(self.registry.path.exists())
-        self.page.locator("#executorSoftwareName").fill("我的其他助手")
-        self.page.locator("#executorSoftwareKind").select_option("command")
-        self.page.locator("#executorSoftwarePath").fill(self.entries[1]["path"])
-        self.page.locator("#executorAddSoftware").click()
-        identifier = self.page.locator("[data-executor-row]").get_attribute("data-executor-row")
-        # The only program in the list becomes the default automatically.
-        self.assertEqual(self.page.locator("#executorDefaultSoftware").input_value(), identifier)
-        self.page.locator("[data-executor-check]").click()
-        self.page.locator('#executorSettingsState[data-state="checked"]').wait_for()
-        self.assertFalse(self.registry.path.exists())
-        self.page.locator("[data-executor-save]").click()
-        self.page.locator('#executorCurrentEnvironment[data-environment-state="saved"]').wait_for()
-        self.assertEqual(self.page.locator("#executorCurrentEnvironment h3").inner_text(), "我的其他助手")
-        self.assertFalse(self.page.locator("#executorSettingsEditor").is_visible())
-        for width in (1440, 1024, 390):
-            self.page.set_viewport_size({"width": width, "height": 1000})
-            self.assertTrue(self.page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"))
-        self.page.locator("#executorSettingsEdit").click()
-        # Measure resting styles: no button under the pointer, transitions finished.
-        self.page.mouse.move(0, 0)
-        self.page.wait_for_timeout(300)
-        palette = self.page.locator("#execution .button").evaluate_all(
-            "nodes=>nodes.filter(n=>n.getClientRects().length).map(n=>[getComputedStyle(n).backgroundColor,getComputedStyle(n).color,getComputedStyle(n).borderTopStyle])")
-        self.assertEqual(len({item[0] for item in palette}), 1)
-        self.assertEqual(len({item[1] for item in palette}), 1)
-        self.assertTrue(all(item[2] == "solid" for item in palette))
-        self.assert_untouched()
-
-    def test_saved_draft_failed_check_and_cancel_preserve_current_environment(self):
-        self.save_fixture()
-        before = self.registry.path.read_bytes()
-        self.settings()
-        name = self.page.locator("#executorCurrentEnvironment h3").inner_text()
-        self.page.locator("#executorSettingsEdit").click()
-        row = self.page.locator('[data-executor-row="other-cli"]')
-        row.locator('[data-executor-name]').fill("未保存的新名称")
-        self.page.locator('#executorSettingsState[data-state="dirty"]').wait_for()
-        self.assertEqual(self.page.locator("#executorCurrentEnvironment h3").inner_text(), name)
-        row.locator('[data-executor-path]').fill(str(self.home / "missing-program"))
-        self.page.locator("[data-executor-check]").click()
-        self.page.locator('#executorSettingsState[data-state="error"]').wait_for()
-        self.assertEqual(self.registry.path.read_bytes(), before)
-        self.page.locator("#executorSettingsCancel").click()
-        self.assertFalse(self.page.locator("#executorSettingsEditor").is_visible())
-        self.assertTrue(self.page.locator("#executorSettingsEdit").evaluate("node=>node===document.activeElement"))
-        self.assertEqual(self.page.locator("#executorCurrentEnvironment h3").inner_text(), name)
-        self.assert_untouched()
-
-    def test_discovery_is_explicit_text_safe_and_choosing_sets_the_default_without_saving(self):
-        result = {"candidates": [{**self.entries[1], "label": '<img src=x onerror="window.bad=1">', "source": "本机目录"}],
-                  "warnings": [], "limited": False, "scope": "只读查找"}
-        with patch.object(self.registry, "discover", return_value=result) as discover:
-            self.settings()
-            discover.assert_not_called()
-            self.page.locator("#executorDiscoverSoftware").click()
-            choose = self.page.locator('.executor-discovery-candidate button')
-            choose.wait_for()
-            self.assertEqual(self.page.locator("#executorDiscoveryCandidates img").count(), 0)
-            # Results open directly under the find button, in a height-limited list.
-            panel = self.page.locator("#executorDiscovery").bounding_box()
-            found = self.page.locator("#executorDiscoverSoftware").bounding_box()
-            self.assertLess(panel["y"] - (found["y"] + found["height"]), 40)
-            self.assertEqual(self.page.locator("#executorDiscoveryCandidates").evaluate("node => getComputedStyle(node).overflowY"), "auto")
-            self.assertEqual(choose.inner_text(), "选用")
-            choose.press("Enter")
-            self.assertEqual(self.page.locator("[data-executor-row]").count(), 1)
-            identifier = self.page.locator("[data-executor-row]").get_attribute("data-executor-row")
-            self.assertEqual(self.page.locator("#executorDefaultSoftware").input_value(), identifier)
-            self.assertTrue(self.page.locator("#executorDiscovery").is_hidden())
-            self.assertEqual(self.page.evaluate("document.activeElement.id"), "executorDefaultSoftware")
-            self.assertIn("尚未保存", self.page.locator("#executorSettingsState").inner_text())
-            # Searching again marks it as already listed instead of offering it twice.
-            self.page.locator("#executorDiscoverSoftware").click()
-            again = self.page.locator('.executor-discovery-candidate button')
-            again.wait_for()
-            self.assertEqual(again.inner_text(), "设为默认")
-            self.page.locator('#executorDiscoveryClose').click()
-            self.assertTrue(self.page.locator("#executorDiscovery").is_hidden())
-            self.assertFalse(self.registry.path.exists())
-            self.assertEqual(discover.call_count, 2)
-        self.assert_untouched()
-
-    def test_saving_without_a_default_points_to_the_default_field(self):
-        self.settings()
-        for name, entry in (("第一个助手", self.entries[0]), ("第二个助手", self.entries[1])):
-            self.page.locator("#executorSoftwareName").fill(name)
-            self.page.locator("#executorSoftwareKind").select_option(entry["kind"])
-            self.page.locator("#executorSoftwarePath").fill(entry["path"])
-            self.page.locator("#executorAddSoftware").click()
-        self.assertEqual(self.page.locator("[data-executor-row]").count(), 2)
-        self.page.locator("#executorDefaultSoftware").select_option("")
-        self.page.locator("[data-executor-save]").click()
-        self.assertIn("选择默认软件", self.page.locator("#executorSettingsState").inner_text())
-        self.assertEqual(self.page.locator("#executorSettingsState").get_attribute("data-state"), "error")
-        self.assertEqual(self.page.evaluate("document.activeElement.id"), "executorDefaultSoftware")
-        self.assertIn("needs-choice", self.page.locator("#executorDefaultField").get_attribute("class"))
-        self.assertFalse(self.registry.path.exists())
-        self.page.locator("#executorDefaultSoftware").select_option(index=1)
-        self.assertNotIn("needs-choice", self.page.locator("#executorDefaultField").get_attribute("class"))
-        self.assert_untouched()
-
-    def test_context_copy_and_confirmed_open_do_not_send_context_or_change_tasks(self):
-        self.save_fixture()
-        opened = {"opened": True, "label": self.entries[1]["label"], "submitted": False, "model_called": False}
-        with patch.object(self.registry, "open_software", return_value=opened) as launch:
-            self.preview()
-            launch.assert_not_called()
-            self.page.locator("#homePromptCopy").click()
-            self.page.wait_for_function("()=>window.__copies.length === 1")
-            launch.assert_not_called()
-            self.page.locator("#homeDispatchConfirm").click()
-            expect(self.page.locator(".toast.show")).to_contain_text("已复制并打开")
-            launch.assert_called_once()
-            payload, workspace = launch.call_args.args
-            self.assertEqual(set(payload), {"executor_id", "expected_revision", "confirmation"})
-            self.assertTrue(payload["confirmation"])
-            self.assertEqual(workspace, self.workspace.path)
-            copies = self.page.evaluate("window.__copies")
-            self.assertEqual(copies[0], copies[1])
-            self.assertTrue(copies[0].startswith("## 余烬 · Ember 共享任务提示\n\n### 任务\n\n请整理当前任务"))
-        self.assert_untouched()
-
-    def test_clipboard_failure_and_stale_saved_configuration_never_launch_a_program(self):
-        self.save_fixture()
-        self.preview()
-        with patch.object(self.registry, "open_software") as launch:
-            self.page.evaluate("()=>{navigator.clipboard.writeText=async()=>{throw new Error('denied')};document.execCommand=()=>false}")
-            self.page.locator("#homeDispatchConfirm").click()
-            expect(self.page.locator(".toast.show")).to_contain_text("复制失败")
-            launch.assert_not_called()
-        self.page.evaluate("()=>{navigator.clipboard.writeText=async text=>window.__copies.push(text)}")
-        payload = {"executors": [{**entry, "label": entry["label"] + "已修改"} for entry in self.entries],
-                   "default_executor": "other-cli", "expected_revision": self.registry.snapshot()["revision"]}
-        self.registry.save(payload)
-        with patch("ember.executors.subprocess.run") as run:
-            self.page.locator("#homeConfirmOpen").click()
-            self.page.locator("#homePromptState.ready").wait_for()
-            # The dialog read the saved software before it changed; opening re-checks and refuses.
-            self.registry.save({**payload, "expected_revision": self.registry.snapshot()["revision"],
-                                "executors": [{**entry, "label": entry["label"] + "再改"} for entry in self.entries]})
-            self.page.locator("#homeDispatchConfirm").click()
-            expect(self.page.locator(".toast.show")).to_contain_text("已改变")
-            run.assert_not_called()
-        self.assert_untouched()
-
-    def test_unreadable_configuration_is_unknown_not_an_empty_success(self):
-        self.registry.path.parent.mkdir(parents=True, exist_ok=True)
-        self.registry.path.write_text("broken configuration - preserve me")
-        before = self.registry.path.read_bytes()
-        self.settings()
-        self.assertEqual(self.page.locator("#executorCurrentEnvironment").get_attribute("data-environment-state"), "unavailable")
-        self.assertIn("暂不可读", self.page.locator("#executorCurrentEnvironment").inner_text())
-        self.assertTrue(self.page.locator("#executorSettingsEditor").is_visible())
-        self.assertEqual(self.registry.path.read_bytes(), before)
         self.assert_untouched()

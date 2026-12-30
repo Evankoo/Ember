@@ -2,9 +2,19 @@
 
 > A completely fictional example project.
 
+## What It Should Become
+
+Anyone can see at a glance what the studio does and what it costs.
+
 ## Project Overview
 
 Day-to-day business material of a fictional one-person studio, organizing its service introduction and pricing template.
+
+## Workstreams
+
+| ID | Workstream | When | Area | Done when | Closed |
+|---|---|---|---|---|---|
+| pricing | Clear pricing |  | Business | The pricing template can go straight to clients |  |
 
 ## Locations and Entry Points
 

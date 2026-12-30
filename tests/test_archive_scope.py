@@ -9,7 +9,6 @@ import unittest
 
 import yaml
 
-from ember.executors import ExecutorRegistry
 from ember.server import LocalServer
 from ember.store import Workspace, WorkspaceError
 
@@ -120,8 +119,7 @@ class ArchiveScopeTests(unittest.TestCase):
     def test_retired_archive_post_is_404_and_does_not_write(self):
         self.workspace.initialize(example=True)
         before = self.bytes()
-        registry = ExecutorRegistry(Path(self.temp.name) / 'machine-home')
-        server = LocalServer(self.workspace, 0, executor_registry=registry)
+        server = LocalServer(self.workspace, 0)
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
         try:

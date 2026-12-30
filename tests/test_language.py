@@ -12,7 +12,6 @@ from unittest.mock import patch
 
 from ember import cli, i18n, language
 from ember.bootstrap import init_routes, skill_tree
-from ember.executors import ExecutorRegistry
 from ember.locator import _source_tree, install_skill
 from ember.server import LocalServer
 from ember.store import Workspace, WorkspaceError
@@ -177,7 +176,7 @@ class Served:
         self.addCleanup(temp.cleanup)
         workspace = Workspace(Path(temp.name) / "Ember", language=language_code)
         workspace.initialize(example=True)
-        server = LocalServer(workspace, 0, executor_registry=ExecutorRegistry(Path(temp.name) / "home"))
+        server = LocalServer(workspace, 0)
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
         self.addCleanup(lambda: (server.shutdown(), server.server_close(), thread.join()))

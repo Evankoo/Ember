@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from datetime import datetime
 
-from ember.pages import projects_page_data, render_projects, report_preview, review_page_data, review_search, card_sections, file_preview, home_page_data, home_search, project_page, render_home, render_project, render_task, task_page, task_preview
+from ember.pages import projects_page_data, render_projects, report_preview, review_page_data, review_search, card_sections, file_preview, home_page_data, home_search, project_board_data, render_home, render_project, render_task, task_page, task_preview
 from ember.store import Workspace
 
 
@@ -95,7 +95,7 @@ class HomePageTests(TaskPageTests):
         markup = render_home(self.snapshot)
         self.assertIn('id="homeCommandForm"', markup)
         self.assertNotIn('method="post"', markup)
-        self.assertNotIn("<script", markup)
+        self.assertNotIn("<script", re.sub(r'<script type="application/json" id="boardCards">.*?</script>', "", markup, flags=re.S))
 
     def test_home_sorts_by_update_and_marks_idle_and_undelivered_tasks(self):
         tasks = [{"id": "old-long", "title": "长期", "project": "independent", "status": "active", "long_term": True, "updated_at": "2026-01-01 09:00:00+08:00"},
@@ -141,8 +141,7 @@ class ProjectPageTests(TaskPageTests):
         card = next(item for item in projects_page_data(snapshot)["cards"] if item["slug"] == "p")
         self.assertEqual((card["focus"], card["focus_title"]), ("进入第二轮修改。", "进入第二轮修改。首页已定稿，等客户反馈。"))
         self.assertEqual(card["lines"], ["主线更新于 2026-01-02 09:00"])
-        page = project_page(snapshot, "p")
-        self.assertEqual((page["focus"], page["focus_updated"], page["focus_stale"]), ("进入第二轮修改。", "2026-01-02", True))
+        self.assertIn("进入第二轮修改。", project_board_data(snapshot, "p")["intro_html"])
         legacy = {**project, "overview": "## 项目总览\n\n概况\n\n## 当前阶段\n\n待确认。\n", "overview_updated": ""}
         legacy_card = next(item for item in projects_page_data({**snapshot, "projects": [legacy]})["cards"] if item["slug"] == "p")
         self.assertEqual((legacy_card["focus"], legacy_card["lines"]), ("旧登记主线", ["主线更新于 未记录"]))
@@ -154,27 +153,20 @@ class ProjectPageTests(TaskPageTests):
         project = {"id": "p", "name": "示例", "locations": ["/srv/demo"],
                    "overview": "## 项目总览\n\n概况\n\n## 工作位置与入口\n\n| 类型 | 路径或网址 | 用途 |\n| --- | --- | --- |\n| 代码 | `/srv/demo` | 源码 |\n"}
         snapshot = {"projects": [project], "tasks": [], "files": []}
-        page = project_page(snapshot, "p")
-        rows = page["overview"]["sections"][0]["entries"][0]["rows"]
-        self.assertEqual((rows[0]["environment"], rows[0]["value"], rows[0]["kind"]), ("本机", "/srv/demo", "path"))
-        self.assertIn('data-action="reveal-location"', rows[0]["actions_html"])
-        self.assertEqual([item["label"] for item in page["strip"]["items"]], ["说明正本"])
-        self.assertIsNone(project_page(snapshot, "missing"))
+        page = project_board_data(snapshot, "p")
+        self.assertEqual([(row["environment"], row["value"], row["kind"]) for row in page["entries"]], [("本机", "/srv/demo", "path")])
+        self.assertIn('data-action="reveal-location"', page["intro_html"])
+        self.assertEqual(page["intro_html"].count("/srv/demo</code>"), 1)
+        self.assertIsNone(project_board_data(snapshot, "missing"))
 
     def test_example_project_page(self):
-        page = project_page(self.snapshot, "chenyu")
-        self.assertEqual(page["eyebrow"], "PROJECT")
-        self.assertEqual(page["counts"]["tasks"], len(page["rows"]))
-        self.assertTrue(all(row["href"].startswith("#task/") for row in page["rows"]))
         result = render_project(self.snapshot, "chenyu")
-        self.assertEqual(result["kind"], "project")
-        # The file pane carries its materials as an inert JSON block; nothing else may be a script.
-        markup = re.sub(r'<script id="libraryMaterialData" type="application/json">.*?</script>', "", result["html"], flags=re.S)
+        # The board carries its cards and the file pane its materials as inert JSON; nothing else may be a script.
+        markup = re.sub(r'<script [^>]*type="application/json"[^>]*>.*?</script>', "", result["html"], flags=re.S)
         self.assertIn('data-project-panel="materials" hidden', markup)
         self.assertIn('data-action="new-task"', markup)
         for forbidden in ("<script", "<style", " style="):
             self.assertNotIn(forbidden, markup)
-
 
     def test_projects_view_data_and_markup(self):
         page = projects_page_data(self.snapshot)
@@ -217,7 +209,7 @@ class ReviewPageTests(TaskPageTests):
         empty = review_page_data({**self.snapshot, "tasks": [], "reports": [{"id": "r", "title": "<手动>", "mode": "selected"}]})["head_html"]
         self.assertIn("还没有保存过每周整理", empty)
         self.assertNotIn("手动", empty)
-        self.assertIn('data-execution-confirm-trigger aria-label="开始整理并确认 AI 工具" title="开始整理并确认 AI 工具" disabled', empty)
+        self.assertIn('data-execution-confirm-trigger aria-label="复制提示词：开始整理" title="复制提示词：开始整理" disabled', empty)
 
     def test_review_data_search_and_reports(self):
         page = review_page_data(self.snapshot)

@@ -12,6 +12,7 @@ updated_at: '2026-09-18 12:00:00+08:00'
 skills_used:
 - ember
 artifact_mode: delivery
+matter: autumn
 inputs:
   items:
   - path: Inputs/may-plan/Chenyu-brand-brief.md
@@ -85,7 +86,8 @@ The V0.2 draft is in place and waits for the fictional client to check the produ
 
 ## Next Steps
 
-Check the product names, event period, set price and daily quantity, then revise it into a version that can be confirmed.
+- Me: decide the product names, event period, set price and daily quantity
+- AI: revise the plan into a version that can be confirmed
 
 ## Execution Log
 

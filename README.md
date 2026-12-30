@@ -49,7 +49,7 @@ The AI downloads `ember-init-*.zip` from the [latest release](https://github.com
 0. It first asks you, in Chinese and English, to choose a language: 中文 or English. Choose English. Your choice cannot be changed after installation;
 1. it explains the fixed locations: the system folder `~/Ember` (rules, Skills, configuration and the program) and the document library `~/EmberDocs` (projects, tasks, materials and results);
 2. it installs the program, the basic folders and the three bundled Skills, creates the Ember system project and saves an installation record, without creating tasks in advance;
-3. it shows the real document library; after you confirm, it sets up the AI tool you are using and installs the daily Skill (you can switch tools later in “Settings → AI tools → Change configuration”), and asks whether the workbench should start automatically at login (macOS and Windows);
+3. it shows the real document library; after you confirm, it installs the daily Skill in the AI tool you are using (install it in another tool the same way), and asks whether the workbench should start automatically at login (macOS and Windows);
 4. it uses the daily Skill to turn this conversation into your first task card, “Ember first use”, and asks you to check it in the workbench; it continues only after you say OK;
 5. it walks you through creating a simple practice project with the project Skill;
 6. finally it asks whether to confirm completion and remove the one-time installation guide. Your tasks, projects and materials stay, and the daily and project Skills remain.
@@ -108,7 +108,7 @@ ember use ~/Ember
 ember serve
 ```
 
-Ember is just two folders: the system folder `~/Ember` holds rules, Skills, configuration and the program (in `~/Ember/app/`), and the document library `~/EmberDocs` holds projects, tasks, materials and results; both are ordinary folders. Besides them there are only a few registrations on this computer: `~/.config/ember/` records where the two folders are and the software chosen in Settings, the daily Skill copies installed into your AI tools, and the login item when start at login is on. None of them holds tasks or materials; deleting them loses nothing, and installing again restores them.
+Ember is just two folders: the system folder `~/Ember` holds rules, Skills, configuration and the program (in `~/Ember/app/`), and the document library `~/EmberDocs` holds projects, tasks, materials and results; both are ordinary folders. Besides them there are only a few registrations on this computer: `~/.config/ember/` records where the two folders are, the daily Skill copies installed into your AI tools, and the login item when start at login is on. None of them holds tasks or materials; deleting them loses nothing, and installing again restores them.
 
 Open **http://127.0.0.1:8783/** in a browser and press `Ctrl+C` to stop. `--language` sets the workspace language and cannot be changed later; without it, `ember init` asks in the terminal. `--example` adds a completely fictional example with clients, projects and tasks; leave it out for an empty document library. The document library defaults to “<system folder name>Docs” next to the system folder, or set it with `--documents`.
 
@@ -133,13 +133,13 @@ The daily Skill can also be installed globally by hand, for example `ember insta
 - **People can work with it.** Task records can be read, edited and searched at any time, and every material and result can be found again.
 - **AI can use it.** AI reads the record for precise context and writes results and next steps back.
 - **Everything is local.** Projects, tasks, materials and results are ordinary files: task cards are Markdown and results keep their original formats.
-- **Open source.** MIT licensed; the service only listens locally, never calls a model or sends prompts automatically, and asks you before opening AI software.
+- **Open source.** MIT licensed; the service only listens locally, never calls a model, opens AI software or sends prompts: its AI buttons only copy a prompt for you to paste.
 
 ## What is included
 
 | Part | Description |
 | --- | --- |
-| Workbench | Task desk, Projects, Review, Library and Settings, plus project and task details |
+| Workbench | Home, Projects, Review, Library and Settings, plus project and task details |
 | Task records | One task card per piece of work: Goal, Description, Current Result, Next Steps and Execution Log |
 | Materials and deliverables | Inputs, drafts and final deliverables are kept apart; same-name files are never overwritten |
 | Six Skills | `ember-init` for the first installation, `ember` for daily work, `ember-project` for creating projects after confirmation, `ember-review` for weekly and selected-task reviews, `ember-skill-authoring` for writing your own Skills, `poster-from-references` for making posters from references on design sites |

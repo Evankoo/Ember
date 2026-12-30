@@ -1,7 +1,7 @@
 ---
 name: ember-init
-version: 4.8.1
-description: 一问一答引导首次安装余烬：先用中英双语请用户选择工作区语言（选定后不能更改；选 English 时改读 locale/en/SKILL.md），再欢迎并说明固定的系统目录 ~/Ember 与文档库 ~/Ember文档，展示基础目录；把用户当前 AI 工具登记为默认 AI 工具并装好日常 Skill，询问是否让工作台登录后自动启动，实际用它把本次对话创建为第一张任务卡；用户在工作台确认后，用建项目 Skill 建立简单练习项目，最终确认完成后移除本库的一次性初始化向导。不重置、迁移或升级已有工作区。
+version: 4.9.0
+description: 一问一答引导首次安装余烬：先用中英双语请用户选择工作区语言（选定后不能更改；选 English 时改读 locale/en/SKILL.md），再欢迎并说明固定的系统目录 ~/Ember 与文档库 ~/Ember文档，展示基础目录；给用户当前的 AI 工具装好日常 Skill，询问是否让工作台登录后自动启动，实际用它把本次对话创建为第一张任务卡；用户在工作台确认后，用建项目 Skill 建立简单练习项目，最终确认完成后移除本库的一次性初始化向导。不重置、迁移或升级已有工作区。
 triggers: [初始化余烬, 安装余烬, 安装余烬开源版, 建立新工作区, 首次使用余烬]
 tools: [read_file, terminal, browser]
 mutating: true
@@ -34,7 +34,6 @@ bootstrap 完成后的空白业务模式是一个系统项目、零任务；示�
 - 安装后读工作区 `AGENTS.md`、`SOUL.md`、`MEMORY.md`、`RESOLVER.md`、`skills/RESOLVER.md` 与 `templates/task-card.md`；系统级 AGENTS.md 是规则正本。
 - 六项自带 Skill 的唯一正文在 `.agents/skills/` 下的 `ember-init`、`ember`、`ember-project`、`ember-review`、`ember-skill-authoring`、`poster-from-references`，`skills/manifest.json` 及 Resolver 登记它们。
 - 首个业务项目使用 `ember-project`，日常任务交给 `ember`；不要复制私有系统建项规范。
-- AI 工具登记使用程序 `ember.executors.ExecutorRegistry` 或工作台同名 HTTP 接口，字段与行为见仓库 `docs/api.md`；不直接改写本机软件 JSON。
 
 ## Phases
 
@@ -90,7 +89,7 @@ bootstrap 完成后的空白业务模式是一个系统项目、零任务；示�
 <真实Python> <Skill目录>/scripts/bootstrap.py --language zh --mode empty|example --name <名称> --port 8783 --executor <实际调用工具>
 ```
 
-实际调用工具可为 opencode、codex、claude-code、workbuddy、qianwen-office（千问办公）、doubao-work（豆包工作）等；未知则 manual，不能填模型名。独立初始包含 `ember-init`、`ember`、`ember-project` 三个 Skill 文件夹，init 内含 `assets/ember-0.29.1-py3-none-any.whl`；没有 wheel 时从固定 v0.29.1 地址的 `ember-init-0.29.1.zip` 里取出。开发可传 `--source`。PyYAML 依赖仍须网络或缓存，不声称完全离线。
+实际调用工具可为 opencode、codex、claude-code、workbuddy、qianwen-office（千问办公）、doubao-work（豆包工作）等；未知则 manual，不能填模型名。独立初始包含 `ember-init`、`ember`、`ember-project` 三个 Skill 文件夹，init 内含 `assets/ember-0.30.0-py3-none-any.whl`；没有 wheel 时从固定 v0.30.0 地址的 `ember-init-0.30.0.zip` 里取出。开发可传 `--source`。PyYAML 依赖仍须网络或缓存，不声称完全离线。
 
 ### 4. 保存安装记录，保留空任务列表
 
@@ -127,24 +126,23 @@ bootstrap 已先检查真实文档库，再在自己的临时文档库中测试�
 
 ### 7. 配置当前 AI 工具，装好日常 Skill
 
-优先使用当前会话已经在用的 AI 工具。这里说的 AI 工具就是用户选择的 AI 软件；它已经能进行这次对话，通常不需要重复安装。区分三件事：bootstrap 的 `--executor` 只记录工具名；默认 AI 工具登记决定工作台以后打开哪个软件；全局日常 Skill 让该工具能找到文档库并操作任务。三者不能互相代替。
+优先使用当前会话已经在用的 AI 工具。这里说的 AI 工具就是用户选择的 AI 软件；它已经能进行这次对话，通常不需要重复安装。区分两件事：bootstrap 的 `--executor` 只记录工具名；全局日常 Skill 让该工具能找到文档库并操作任务。两者不能互相代替。工作台不登记、不打开 AI 工具，只复制提示词，由用户自己粘贴。
 
-从宿主上下文或用户已确认的选择识别当前工具，用只读发现检查它真实的应用 / 命令路径。不能按模型名、PATH 首项或“发现了某软件”猜当前工具；桌面应用、CLI 与编辑器扩展也不能混为一谈。身份或路径不明确时一次只补问一个缺项。当前工具不可用或不支持全局 Skill 时如实说明，提供显式读取文档库内 Skill 的继续方法，不静默安装另一款软件。
+从宿主上下文或用户已确认的选择识别当前工具。不能按模型名、PATH 首项或“发现了某软件”猜当前工具；桌面应用、CLI 与编辑器扩展也不能混为一谈。身份不明确时一次只补问一个缺项。当前工具不可用或不支持全局 Skill 时如实说明，提供显式读取文档库内 Skill 的继续方法，不静默安装另一款软件。
 
-向用户展示已查明的工具名称和软件路径，以及日常 Skill 的实际安装位置，说明：
+向用户展示已查明的工具名称，以及日常 Skill 的实际安装位置，说明：
 
-> 接下来，我建议把你现在用的 `<AI 工具>` 设为余烬的默认 AI 工具，并装好它使用的日常任务 Skill。以后想换工具，可以到工作台的“设置 → AI 工具 → 修改配置”。按这个安排配置可以吗？
+> 接下来，我给你现在用的 `<AI 工具>` 装好余烬的日常任务 Skill，以后在它里面就能找到任务卡。想用别的 AI 工具，在那边也装一份就行。现在装可以吗？
 
-这次确认覆盖已展示的软件登记和 Skill 安装；已有相同范围授权就直接执行。不要求用户再手动跑命令。保留现有软件清单；如已有不同默认项，先说明原项与新项的差异，再按用户选择保存。
+这次确认覆盖已展示的 Skill 安装；已有相同范围授权就直接执行。不要求用户再手动跑命令。
 
 执行顺序：
 
-1. **登记默认软件。** 用程序 Python 调用 `ExecutorRegistry.snapshot()`，配置可读才继续；只读 `discover()` 返回候选。保留 `executors` 原有条目，按解析后的真实路径复用或加入当前工具，每项仅含 `id`、`label`、`kind`、`path`，`kind` 为 `app` 或 `command`。payload 使用 `executors`、选中的 `default_executor` 和当前 `expected_revision`；先 `validate()` 再 `save()`。也可使用工作台 `/api/executors/discover`、`check`、`save`，POST 带 `/api/state` 返回的 CSRF token。保存后回读默认项、`registry_readable` 与 `ready`；不得直接写 JSON、丢弃其他软件或绕过版本冲突。配置保存在本机 `~/.config/ember/executors.json`，不写入文档库。只检查路径，不启动软件，不把 `ready` 当作模型 / 登录验证。
-2. **登记默认文档库。** 回读安装收据 `default_workspace` 和 `~/.config/ember/workspace.json`。bootstrap 已执行 `ember use`，不要重复覆盖；若为 `kept-existing`，展示旧库与新库，用户明确选择后才用 `<程序Python> -m ember use <新系统目录> --replace`。
-3. **安装全局日常 Skill。** 按当前工具的真实发现规则确认用户级 Skills 目录（例如 Claude Code `~/.claude/skills`、Codex `~/.agents/skills`、OpenCode `~/.config/opencode/skills`），运行 `<程序Python> -m ember install-skill --target <目录>`。回读返回 `path` 下的 `SKILL.md`（即 `<目录>/ember/SKILL.md`）及版本。`unchanged` 为同版，`upgraded` 为官方旧版升级；本地改过的副本停止、不覆盖。安装目录会被记住，以后升级程序后运行不带参数的 `install-skill` 可更新这些目标。初始化和建项目 Skill 已在文档库内，日常 Skill 会路由读取它们，不需要重复全局安装。当前 AI 显式读取新日常 Skill 后继续，不能仅凭复制成功声称客户端已热加载。
-4. **验证定位。** 在文档库外用程序 Python 执行 `-m ember where` 和 `-m ember check`，确认默认库就是本次库。若用户选择保留其他默认库，后续显式指定本次库，并如实说明自动定位仍指向旧库。
+1. **登记默认文档库。** 回读安装收据 `default_workspace` 和 `~/.config/ember/workspace.json`。bootstrap 已执行 `ember use`，不要重复覆盖；若为 `kept-existing`，展示旧库与新库，用户明确选择后才用 `<程序Python> -m ember use <新系统目录> --replace`。
+2. **安装全局日常 Skill。** 按当前工具的真实发现规则确认用户级 Skills 目录（例如 Claude Code `~/.claude/skills`、Codex `~/.agents/skills`、OpenCode `~/.config/opencode/skills`），运行 `<程序Python> -m ember install-skill --target <目录>`。回读返回 `path` 下的 `SKILL.md`（即 `<目录>/ember/SKILL.md`）及版本。`unchanged` 为同版，`upgraded` 为官方旧版升级；本地改过的副本停止、不覆盖。安装目录会被记住，以后升级程序后运行不带参数的 `install-skill` 可更新这些目标。初始化和建项目 Skill 已在文档库内，日常 Skill 会路由读取它们，不需要重复全局安装。当前 AI 显式读取新日常 Skill 后继续，不能仅凭复制成功声称客户端已热加载。
+3. **验证定位。** 在文档库外用程序 Python 执行 `-m ember where` 和 `-m ember check`，确认默认库就是本次库。若用户选择保留其他默认库，后续显式指定本次库，并如实说明自动定位仍指向旧库。
 
-向用户提示的设置入口只负责更换默认 AI 工具；设置中的 Skills 区目前显示登记与版本，不能声称有客户端全局 Skill 安装按钮。安装不需要 MCP，也不改软件账号、权限或模型配置。
+工作台设置里的 Skills 区目前显示登记与版本，不能声称有客户端全局 Skill 安装按钮。安装不需要 MCP，也不改软件账号、权限或模型配置。
 
 ### 8. 询问工作台是否登录后自动启动
 
@@ -176,7 +174,7 @@ bootstrap 已先检查真实文档库，再在自己的临时文档库中测试�
 1. `create_task` / POST `/api/tasks`：标题“余烬首次使用”，`project:ember`、`work_type:system`、`task_kind:task`、`artifact_mode:none`、真实 `executor`、实际 `skills_used:[ember-init,ember]`。目标是完成本次安装和首次使用，描述写用户确认的选择及要求，不假造聊天或业务。这里没有待交付文件，安装报告是安装证据，不为了完成任务制造草稿。
 2. 用 `update_task` / POST `/api/tasks/<id>` 记录实际安装结果、软件登记、日常 Skill 使用结果、工作台是否自动启动及其实际状态和下一步。将程序目录当前 `installation.json` 完整文本用 `add_material(kind=input,name=安装记录.json,source_locator=ember-init:installation-receipt,purpose=本次安装及技术检查的只读记录)` 保存为输入快照；同名只读回查并比对，不覆盖。报告可保存为另一份文字输入，来源注明实际报告路径；不复制账号、密钥或无关对话。
 3. 建卡成功而输入登记失败时，保留并续接刚返回的 ID，补输入，不重新建卡。记录 ID 是本轮后续流程的唯一跟踪卡。
-4. GET `/api/state` 的 `data.tasks` 按 ID 回读正文、工具、Skill 与输入；没有 GET `/api/tasks/<id>`。检查健康与任务台、项目、整理、资料、设置入口。刷新或重新加载工作台后打开实际 URL 的 `#task/<id>`，只切换 hash 不会重取数据。确认 `ember` 系统项目里确实出现这张卡。无法保持服务运行时如实说明，不给“已经能打开”的假保证。
+4. GET `/api/state` 的 `data.tasks` 按 ID 回读正文、工具、Skill 与输入；没有 GET `/api/tasks/<id>`。检查健康与首页、项目、整理、资料、设置入口。刷新或重新加载工作台后打开实际 URL 的 `#task/<id>`，只切换 hash 不会重取数据。确认 `ember` 系统项目里确实出现这张卡。无法保持服务运行时如实说明，不给“已经能打开”的假保证。
 
 这一轮只问：
 
@@ -196,7 +194,7 @@ bootstrap 已先检查真实文档库，再在自己的临时文档库中测试�
 
 ### 11. 用户确认完成，移除一次性向导
 
-先回读任务卡、练习项目和实际软件配置，确认没有未解决问题。展示这次真实完成的三件事：当前 AI 工具已配置、第一张任务卡已保存、练习项目已建立，并说明工作台是否会在登录后自动启动；若用户明确跳过项目或有失败，照实写明，不能说全都完成。告诉用户以后在“设置 → AI 工具 → 修改配置”更换工具，日常工作使用 `ember`，建项目使用 `ember-project`。
+先回读任务卡、练习项目和日常 Skill 的安装结果，确认没有未解决问题。展示这次真实完成的三件事：当前 AI 工具已装好日常 Skill、第一张任务卡已保存、练习项目已建立，并说明工作台是否会在登录后自动启动；若用户明确跳过项目或有失败，照实写明，不能说全都完成。告诉用户以后换 AI 工具时在那个工具里也装上日常 Skill，日常工作使用 `ember`，建项目使用 `ember-project`。
 
 最后只问一个明确的问题：
 
@@ -216,14 +214,14 @@ bootstrap 已先检查真实文档库，再在自己的临时文档库中测试�
 
 ## Output Format
 
-简短中文阶段总结：实际程序 / 文档库目录、默认 AI 工具与以后修改入口、全局日常 Skill 的安装和实际调用结果、工作台是否登录后自动启动及实际状态、第一张真实任务卡的链接及用户反馈、练习项目链接或跳过事实、安装记录、技术检查与服务运行、最终确认及向导是否实际移除。任务尚未验收就写明，不把程序安装成功等同于完成整个首次使用。
+简短中文阶段总结：实际程序 / 文档库目录、当前 AI 工具、全局日常 Skill 的安装和实际调用结果、工作台是否登录后自动启动及实际状态、第一张真实任务卡的链接及用户反馈、练习项目链接或跳过事实、安装记录、技术检查与服务运行、最终确认及向导是否实际移除。任务尚未验收就写明，不把程序安装成功等同于完成整个首次使用。
 
 ## Anti-Patterns
 
 - 不覆盖、重置或迁移已有工作区，不删除失败现场或用户文件。
 - 不把模拟测试任务留在真实空业务工作区，不自动创建虚构业务项目。
 - 不读取私有余烬、NAS、真实历史任务或认证配置作为模板。
-- 不重复安装已在使用的 AI 软件，不猜默认 AI 工具、不静默改用另一软件；仅按本次明确选择登记并安装日常 Skill。不配置插件、MCP、凭据、邮件或公网监听；登录后自动启动只在用户明确同意后用 `ember service install` 安装，不自写启动项，不自动运行 AI，不覆盖改过的 Skill。
+- 不重复安装已在使用的 AI 软件，不猜当前 AI 工具、不静默改用另一软件；仅按本次明确选择安装日常 Skill。不配置插件、MCP、凭据、邮件或公网监听；登录后自动启动只在用户明确同意后用 `ember service install` 安装，不自写启动项，不自动运行 AI，不覆盖改过的 Skill。
 - 不用测试通过代替人工验收，不制造占位交付或替用户正式交付、完成任务。
 - 不恢复已撤下的归档模块，不把安装授权当作任意建项或资料迁移授权。
 - 不把复制 Skill 文件称为自动开启 AI 对话；不让新用户再发一次激活命令，不连续抛出一串问题，也不跳过文档库展示就开始业务建项。

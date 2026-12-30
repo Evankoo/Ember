@@ -29,7 +29,8 @@ The direction of the talk is clear; no material is recorded and no file exists y
 
 ## Next Steps
 
-After deciding the audience and length, add material and then outline the talk.
+- Me: decide who the audience is and how long the talk runs
+- AI: add material and outline the talk
 
 ## Execution Log
 

@@ -10,7 +10,6 @@ import time
 import unittest
 from urllib.parse import quote
 
-from ember.executors import ExecutorRegistry
 from ember.server import LocalServer
 from ember.store import STAGING, STAGING_DAYS, Workspace, WorkspaceError
 
@@ -88,7 +87,7 @@ class HomeStagingTests(unittest.TestCase):
         self.assertTrue(Path(fresh["path"]).exists())
 
     def test_upload_endpoint_takes_the_raw_file_with_the_page_token(self):
-        server = LocalServer(self.workspace, 0, executor_registry=ExecutorRegistry(Path(self.temp.name) / "home"))
+        server = LocalServer(self.workspace, 0)
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
         self.addCleanup(lambda: (server.shutdown(), server.server_close(), thread.join()))

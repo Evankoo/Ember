@@ -30,7 +30,8 @@ Not started yet.
 
 ## Next Steps
 
-<the real next step; remove the whole section when complete with no follow-up>
+- Me: <what the user must decide or do; open with the date if they gave one, such as 2027-01-05>
+- AI: <what the AI does next; remove the whole section when complete with no follow-up>
 
 ## Execution Log
 

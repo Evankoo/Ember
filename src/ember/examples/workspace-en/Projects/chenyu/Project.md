@@ -2,9 +2,20 @@
 
 > A completely fictional example project.
 
+## What It Should Become
+
+Let the regulars in the neighborhood know what is new each season, without writing everything from scratch.
+
 ## Project Overview
 
 An ongoing content partnership with a fictional neighborhood café, with a completed plan, a new round of drafts and event preparation.
+
+## Workstreams
+
+| ID | Workstream | When | Area | Done when | Closed |
+|---|---|---|---|---|---|
+| autumn | Autumn round | Sep–Oct | Content | The autumn plan is confirmed, the assets are ready and it is published |  |
+| review | Event review | After the event | Content | There is data and a conclusion the next round can use |  |
 
 ## Locations and Entry Points
 

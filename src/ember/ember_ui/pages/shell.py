@@ -1,5 +1,5 @@
 """Page shell: the document around every page, the sidebar (brand, page links, workspace projects
-grouped by category with favorites, bottom status) and the execution confirmation dialog.
+grouped by category with favorites, bottom status) and the prompt dialog.
 
 ember_ui/static/sidebar-state.js and sidebar.js drive the sidebar; execution-confirm.js drives the
 dialog. Each function takes plain data and returns markup; edition-specific modules (scripts, forms,
@@ -12,7 +12,7 @@ sidebar(page)       page = {brand: {href, label, name, subtitle}, aside_attrs, n
                     nav_prefix_html, primary: [{label, href, active, attrs}], workspace_html,
                     workspace_id (wraps the workspace in an element with this id), bottom_html,
                     runtime_label, runtime_html}
-execution_dialog(d) d = {default_executor, configure_href}
+execution_dialog()  shows a prompt, lets its task be edited and copies it
 document(page)      page = {title, icon: {href, type}, meta: [(name, content)], stylesheets:
                     [(href, attrs)], body_class, sidebar_html, sidebar_after_html, main: {class,
                     attrs}, content_html, after_main_html, scripts: [{src} or {html}]}
@@ -71,27 +71,44 @@ def sidebar(page: dict) -> str:
     workspace = page.get("workspace_html", "")
     if page.get("workspace_id"):
         workspace = f'<div id="{_esc(page["workspace_id"])}">{workspace}</div>'
+    add = page.get("workspace_action")  # {label, attrs}: a small + beside 工作区
+    add_button = f'<button class="sidebar-group-add" type="button" title="{_esc(add["label"])}" aria-label="{_esc(add["label"])}"{_attrs(add.get("attrs"))}>+</button>' if add else ""
     return (f'<aside class="app-sidebar" data-mobile-sidebar{_attrs(page.get("aside_attrs"))}><header class="sidebar-identity">'
             f'<a class="brand" href="{_esc(brand.get("href", "/"))}" aria-label="{_esc(brand.get("label", ""))}">{brand_mark_svg("brand-mark")}'
             f'<span class="brand-copy">{html.escape(brand.get("name", ""))} <span class="brand-subtitle">{html.escape(brand.get("subtitle", ""))}</span></span></a>'
             f'<button class="sidebar-mobile-toggle" type="button" aria-expanded="false" aria-controls="{_esc(nav_id)}">菜单</button></header>'
             f'<nav class="sidebar-nav" id="{_esc(nav_id)}"{_attrs(page.get("nav_attrs"))}><div class="sidebar-nav-main">{page.get("nav_prefix_html", "")}{primary}'
-            f'<div class="sidebar-group">工作区</div>{workspace}</div>'
+            f'<div class="sidebar-group">工作区{add_button}</div>{workspace}</div>'
             f'<div class="sidebar-bottom">{page.get("bottom_html", "")}<div class="sidebar-runtime-status" aria-label="{_esc(page.get("runtime_label", "当前状态"))}">{page.get("runtime_html", "")}</div></div>'
             '</nav></aside>')
 
 
-def execution_dialog(dialog: dict | None = None) -> str:
-    dialog = dialog or {}
-    default = f' data-default-executor="{_esc(dialog["default_executor"])}"' if dialog.get("default_executor") is not None else ""
-    return (f'<dialog class="execution-confirm-dialog" id="executionConfirmDialog" aria-labelledby="executionConfirmTitle"{default}><div class="execution-confirm-shell">'
-            '<header class="execution-confirm-head"><div><h2 id="executionConfirmTitle">确认执行</h2><p id="executionConfirmAction">—</p></div><button class="execution-confirm-close" id="executionConfirmClose" type="button" aria-label="关闭">×</button></header>'
+def execution_dialog() -> str:
+    return ('<dialog class="execution-confirm-dialog" id="executionConfirmDialog" aria-labelledby="executionConfirmTitle"><div class="execution-confirm-shell">'
+            '<header class="execution-confirm-head"><div><h2 id="executionConfirmTitle">复制提示词</h2><p id="executionConfirmAction">—</p></div><button class="execution-confirm-close" id="executionConfirmClose" type="button" aria-label="关闭">×</button></header>'
             '<div class="execution-confirm-body"><section class="execution-prompt-pane"><div class="execution-confirm-label"><span>固定提示词</span><small id="executionPromptMeta">五段 · 只读</small></div><div class="execution-confirm-prompt markdown-body" id="executionConfirmFixed">正在生成…</div></section>'
             '<aside class="execution-confirm-context"><section class="execution-task-editor"><div class="execution-confirm-label"><label for="executionTaskInput">任务</label><small id="executionTaskMeta">0 / 4000</small></div><textarea id="executionTaskInput" maxlength="4000" rows="8" placeholder="输入本轮任务提示词"></textarea><button class="link-button" id="executionTaskReset" type="button">恢复默认任务</button></section>'
             '<div class="execution-confirm-facts"><div class="execution-confirm-fact"><small>选择范围</small><span id="executionConfirmScope">—</span></div></div></aside></div>'
-            '<footer class="execution-confirm-foot"><button class="button ghost" id="executionConfirmCopy" type="button" disabled>复制提示词</button><button class="button ghost" id="executionConfirmBack" type="button">返回修改</button>'
-            f'<div class="execution-confirm-runner"><span class="execution-confirm-runner-name" id="executionConfirmExecutor" role="status">正在读取设置…</span><a class="button ghost execution-confirm-configure" id="executionConfirmConfigure" href="{_esc(dialog.get("configure_href", "/settings#execution"))}" hidden>去配置</a>'
-            f'<button class="button primary ember-execute-key" id="executionConfirmDispatch" type="button" aria-label="确认执行" title="确认执行" disabled>{brand_mark_svg()}</button></div></footer></div></dialog>')
+            '<footer class="execution-confirm-foot"><button class="button ghost" id="executionConfirmBack" type="button">返回</button>'
+            '<button class="button primary" id="executionConfirmCopy" type="button" disabled>复制提示词</button></footer></div></dialog>')
+
+
+NEW_PROJECT_EXAMPLE = """例如：
+我想做一个读书会，每月带大家读一本书，给想重新开始读书的上班族。
+主要发小红书和公众号。先把一月的书单和第一场活动定下来。
+资料在“下载/读书会”文件夹里。"""
+
+
+def new_project_dialog(csrf: str) -> str:
+    """新建项目 (static/new-project.js): one text box plus dropped files, made into a prompt to copy."""
+    return ('<dialog class="new-project-dialog" id="newProjectDialog" aria-labelledby="newProjectTitle"><form id="newProjectForm">'
+            f'<input type="hidden" name="csrf" value="{_esc(csrf)}">'
+            '<header class="execution-confirm-head"><div><h2 id="newProjectTitle">新建项目</h2><p>说说想做什么，AI 会整理成项目介绍，你同意了才建。</p></div>'
+            '<button class="execution-confirm-close" type="button" data-new-project-close aria-label="关闭">×</button></header>'
+            f'<div class="new-project-body" id="newProjectDrop"><textarea name="request_text" maxlength="8000" rows="8" aria-label="想做什么项目" placeholder="{_esc(NEW_PROJECT_EXAMPLE)}"></textarea>'
+            '<div class="new-project-files" id="newProjectFiles"></div></div>'
+            '<footer class="execution-confirm-foot"><div class="new-project-pick"><button type="button" data-new-project-pick>＋ 添加资料</button><small>也可以直接拖进来</small><input type="file" id="newProjectPick" multiple hidden></div>'
+            '<button class="button primary" type="submit">复制提示词</button></footer></form></dialog>')
 
 
 def document(page: dict) -> str:

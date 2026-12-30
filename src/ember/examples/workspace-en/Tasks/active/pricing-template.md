@@ -12,6 +12,7 @@ updated_at: '2026-09-22 12:00:00+08:00'
 skills_used:
 - ember
 artifact_mode: delivery
+matter: pricing
 inputs:
   items:
   - path: Inputs/pricing-template/Current-pricing-notes.md
@@ -53,7 +54,7 @@ The V0.2 draft keeps the example amounts; the revision rounds and schedule field
 
 ## Next Steps
 
-Check the number of deliverables and this round's fields, then hand it to the fictional studio to confirm.
+- AI: check the number of deliverables and this round's fields, then hand it to the studio to confirm
 
 ## Execution Log
 

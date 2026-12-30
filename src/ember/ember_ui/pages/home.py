@@ -1,5 +1,5 @@
 """Home page: one input that routes a request to a new or existing task, its search results and
-content preview, the home execution confirmation, and the browsable list of all tasks.
+content preview, the dialog that shows the prompt before copying, and the browsable list of all tasks.
 
 ember_ui/static/home.js and task-overview.js drive the page once rendered. render(page) takes one
 dictionary and returns markup only (no inline script, style or event attribute). Keys (optional
@@ -10,7 +10,6 @@ ones may be omitted):
   task_meta        {task_id: {title, project, status, status_label, updated}} for search rows
   intents          [{pattern, label, href, target}]: a request matching `pattern` (a regular
                    expression) suggests opening another page instead
-  configure_href   where 去配置 leads when no execution software is set up
   task_href_base   prefix of a task link ("/tasks/" or "#task/"), used for the preview's detail link
   review_href      fallback link of the preview's detail button
   overview         {rows: [row], projects: [(slug, label)], types: [(key, label)], stale_days}; a row is
@@ -23,7 +22,6 @@ from __future__ import annotations
 import html
 import json
 
-from ..marks import brand_mark_svg
 from .task_detail import task_tag
 
 OVERVIEW_BATCH = 50
@@ -54,14 +52,13 @@ def command_shell(page: dict) -> str:
     action = f' method="post" action="{_esc(form["action"])}"' if form.get("action") else ""
     hidden = "".join(f'<input type="hidden" name="{_esc(name)}" value="{_esc(value)}">' for name, value in form.get("hidden", ()))
     task_href_base = page.get("task_href_base", "/tasks/")
-    return f'''<section class="home-command-shell" aria-labelledby="homeCommandTitle">
-      <div class="home-command-heading"><h1 id="homeCommandTitle">想让 <span class="home-command-ai">AI</span> 帮你做什么</h1></div>
+    return f'''<section class="home-command-shell is-copy-only" aria-label="这次要做什么">
       <form class="action-form home-command-form" id="homeCommandForm"{action} autocomplete="off" novalidate data-task-meta="{_json_attr(page.get("task_meta", {}))}" data-intents="{_json_attr(page.get("intents", []))}" data-task-href-base="{_esc(task_href_base)}">
         {hidden}<input type="hidden" id="homeSelectedTaskId" name="task_id" value=""><input type="hidden" id="homeSupplementText" name="user_supplement" value="">
         <div class="home-entry-row">
           <div class="home-entry-main">
             <div class="home-composer" id="homeEntry">
-              <textarea id="homeCommandInput" name="request_text" rows="2" placeholder="输入要求，或用 fd 检索 余烬 · Ember 任务与资料…" required></textarea>
+              <textarea id="homeCommandInput" name="request_text" rows="2" placeholder="这次要做什么？写一句，复制后粘贴到你想用的 AI 工具里" required></textarea>
               <div class="home-composer-foot">
                 <div class="home-input-contexts"><div class="home-context-chip" id="homeContextChip" hidden><span class="home-context-dot" aria-hidden="true"></span><span class="home-context-kind">任务</span><b id="homeContextLabel"></b><button type="button" id="homeContextLink">查看</button><button type="button" id="homeContextClear" aria-label="取消所选任务">×</button></div><div class="home-material-chips" id="homeMaterialChips"></div></div>
                 <span class="home-drop-hint">可直接粘贴或拖入文件 · Shift+Enter 换行</span>
@@ -69,7 +66,7 @@ def command_shell(page: dict) -> str:
             </div>
             <div class="home-results" id="homeTaskResults" role="listbox" aria-label="匹配任务与资料，方向键选择，空格预览" hidden></div>
           </div>
-          <button class="home-confirm-open ember-action-trigger" id="homeConfirmOpen" type="submit" aria-label="确认 AI 执行" title="确认 AI 执行（Enter）">{brand_mark_svg()}</button>
+          <div class="home-copy-actions"><button class="button ghost" id="homePromptLook" type="button">先看一眼</button><button class="button primary" id="homeConfirmOpen" type="submit">复制提示词</button></div>
         </div>
         <div class="home-entry-context"><div class="home-intent-hint" id="homeIntentHint" hidden></div></div>
         <dialog class="paper-dialog home-task-preview-dialog" id="homeTaskPreviewDialog" aria-labelledby="homeTaskPreviewTitle" tabindex="-1">
@@ -78,7 +75,7 @@ def command_shell(page: dict) -> str:
           <footer class="paper-dialog-foot home-task-preview-foot"><span><kbd>Esc</kbd> 返回搜索结果</span><a class="button ghost" id="homeTaskPreviewDetail" href="{_esc(page.get("review_href", "/review"))}">打开任务详情</a></footer>
         </dialog>
         <dialog class="home-confirm-dialog" id="homeConfirmDialog" aria-labelledby="homeConfirmTitle" tabindex="-1">
-          <div class="home-confirm-head"><div><h2 id="homeConfirmTitle">确认执行</h2><p id="homeConfirmTask"></p></div><button class="home-dialog-close" id="homeConfirmClose" type="button" aria-label="关闭确认弹窗">×</button></div>
+          <div class="home-confirm-head"><div><h2 id="homeConfirmTitle">复制提示词</h2><p id="homeConfirmTask"></p></div><button class="home-dialog-close" id="homeConfirmClose" type="button" aria-label="关闭确认弹窗">×</button></div>
           <div class="home-confirm-body">
             <div class="home-confirm-workspace">
               <section class="home-prompt-review"><header><span id="homePromptState" class="home-prompt-state">固定提示词</span><small id="homePromptMeta">五段 · 只读</small></header><div class="home-prompt-body article md" id="homePromptPreview"></div></section>
@@ -89,7 +86,7 @@ def command_shell(page: dict) -> str:
               </div>
             </div>
           </div>
-          <footer class="execution-confirm-foot home-confirm-foot"><button class="button ghost" id="homePromptCopy" type="button">复制提示词</button><button class="button ghost" id="homeConfirmBack" type="button">返回修改</button><div class="execution-confirm-runner"><span class="execution-confirm-runner-name" id="homeConfirmExecutor" role="status">正在读取设置…</span><a class="button ghost execution-confirm-configure" id="homeConfirmConfigure" href="{_esc(page.get("configure_href", "/settings#execution"))}" hidden>去配置</a><button class="button primary ember-execute-key" id="homeDispatchConfirm" type="button" aria-label="确认执行" title="确认执行" disabled>{brand_mark_svg()}</button></div></footer>
+          <footer class="execution-confirm-foot home-confirm-foot"><button class="button ghost" id="homeConfirmBack" type="button">返回</button><button class="button primary" id="homePromptCopy" type="button">复制提示词</button></footer>
         </dialog>
       </form>
     </section>'''

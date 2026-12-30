@@ -235,9 +235,8 @@ class UpdateTests(unittest.TestCase):
         from http.client import HTTPConnection
         import json
         import threading
-        from ember.executors import ExecutorRegistry
         from ember.server import LocalServer
-        server = LocalServer(self.workspace, 0, executor_registry=ExecutorRegistry(Path(self.temp.name) / "home"))
+        server = LocalServer(self.workspace, 0)
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
         self.addCleanup(server.server_close)
@@ -259,9 +258,8 @@ class UpdateTests(unittest.TestCase):
         from http.client import HTTPConnection
         import json
         import threading
-        from ember.executors import ExecutorRegistry
         from ember.server import LocalServer
-        server = LocalServer(self.workspace, 0, executor_registry=ExecutorRegistry(Path(self.temp.name) / "home"))
+        server = LocalServer(self.workspace, 0)
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
         self.addCleanup(lambda: (server.shutdown(), server.server_close(), thread.join()))

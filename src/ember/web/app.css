@@ -46,8 +46,6 @@ fieldset{margin:0;padding:0;border:0;min-width:0}
 .task-table td.empty{display:table-cell}
 .project-task-filters .chip{flex:none;white-space:nowrap}
 .library-material-row:not(:has(>input)){grid-template-columns:20px minmax(0,1fr) auto}
-.executor-discovery-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.executor-discovery-head small{color:var(--muted);font-size:11px;line-height:1.6}.executor-discovery-head .button{flex:none;padding:3px 8px;font-size:11px}
-.executor-default-field select{transition:box-shadow .2s,border-color .2s}.executor-default-field.is-chosen select{border-color:var(--ink);box-shadow:0 0 0 3px rgba(17,24,39,.12)}.executor-default-field.needs-choice select{border-color:var(--danger);box-shadow:0 0 0 3px rgba(239,68,68,.15)}
 
 /* Copy and open report their own results inside the confirmation, never behind it. */
 .execution-confirm-feedback{flex:1 1 auto;min-width:0;margin:0;color:var(--secondary);font-size:11px;line-height:1.5}

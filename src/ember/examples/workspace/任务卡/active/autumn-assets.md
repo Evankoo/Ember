@@ -12,6 +12,7 @@ updated_at: '2026-09-19 12:00:00+08:00'
 skills_used:
   - ember
 artifact_mode: none
+matter: autumn
 inputs:
   items:
     - path: 输入/autumn-plan/秋季新品资料.md
@@ -51,7 +52,7 @@ inputs:
 
 ## 下一步
 
-方案确认后核对拍摄清单，安排具体素材准备。
+- AI：方案确认后核对拍摄清单，安排具体素材准备
 
 ## 执行日志
 

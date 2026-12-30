@@ -25,7 +25,7 @@ Requires Playwright with Chromium and the full workbench running (default 127.0.
 from __future__ import annotations
 
 import argparse
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 import fnmatch
 import hashlib
 import json
@@ -91,18 +91,19 @@ def load_config() -> dict:
 def start_example() -> tuple[object, str, tempfile.TemporaryDirectory]:
     """A fresh fictional workspace of this package, served on a free loopback port."""
     sys.path.insert(0, str(ROOT / "src"))
-    from ember.executors import ExecutorRegistry
     from ember.server import LocalServer
     from ember.store import Workspace
     temp = tempfile.TemporaryDirectory(prefix="ember-parity-")
     workspace = Workspace(Path(temp.name) / "Ember")
     workspace.initialize(example=True)
     workspace.create_project({"id": "ember", "name": "余烬", "kind": "system", "description": "本机余烬的安装与维护。"})
-    registry = ExecutorRegistry(Path(temp.name) / "home")
-    # Show the configured state, as on the maintainer's machine; nothing is ever launched.
-    registry.save({"executors": [{"id": "example-cli", "label": "示例命令行工具", "kind": "command", "path": "/bin/echo"}],
-                   "default_executor": "example-cli", "expected_revision": registry.snapshot()["revision"]})
-    server = LocalServer(workspace, 0, executor_registry=registry)
+    # Dated steps and a finished system task, so 近期待办 and the system page have rows to compare; the shipped example has no dates.
+    day = lambda offset: (date.today() + timedelta(days=offset)).isoformat()  # noqa: E731
+    workspace.update_task("autumn-assets", {"next": f"- 我：{day(-1)} 对拍摄清单\n- 我：{day(2)} 定拍摄时间\n- 我：{day(30)} 复盘"})
+    for title in ("检查备份", "首次安装"):
+        created = workspace.create_task({"title": title, "project": "ember", "goal": title, "work_type": "system"})
+    workspace.complete_task(created["id"], {"confirmation": True})
+    server = LocalServer(workspace, 0)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     return server, f"http://127.0.0.1:{server.server_port}", temp
 

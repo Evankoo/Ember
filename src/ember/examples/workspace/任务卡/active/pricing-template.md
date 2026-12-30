@@ -12,6 +12,7 @@ updated_at: '2026-09-22 12:00:00+08:00'
 skills_used:
   - ember
 artifact_mode: delivery
+matter: pricing
 inputs:
   items:
     - path: 输入/pricing-template/现行报价资料.md
@@ -52,7 +53,7 @@ V0.2 草稿保留示例金额，正在检查调整轮次与排期字段。
 
 ## 下一步
 
-核对交付数量和本轮填写项，再交由虚构工作室确认。
+- AI：核对交付数量和本轮填写项，再交给工作室确认
 
 ## 执行日志
 

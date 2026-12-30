@@ -12,6 +12,7 @@ updated_at: '2026-09-19 12:00:00+08:00'
 skills_used:
 - ember
 artifact_mode: none
+matter: autumn
 inputs:
   items:
   - path: Inputs/autumn-plan/Autumn-product-notes.md
@@ -52,7 +53,7 @@ Preparing a general list of scenes and props; no deliverable files yet.
 
 ## Next Steps
 
-After the plan is confirmed, check the shot list and arrange the specific material.
+- AI: after the plan is confirmed, check the shot list and arrange the specific material
 
 ## Execution Log
 

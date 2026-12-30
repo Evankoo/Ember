@@ -12,6 +12,7 @@ updated_at: '2026-09-24 12:00:00+08:00'
 skills_used:
 - ember
 artifact_mode: none
+matter: review
 ---
 # Event results review
 
@@ -29,7 +30,8 @@ Waiting for data after the event from September 26 to October 2; no inputs or re
 
 ## Next Steps
 
-Add new-product orders, participation and anonymous feedback, then start the analysis.
+- Me: send the new-product orders and participation for the event days
+- AI: once the data is in, sort the feedback and write up the conclusions
 
 ## Execution Log
 

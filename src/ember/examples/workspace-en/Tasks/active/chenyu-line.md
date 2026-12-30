@@ -43,7 +43,7 @@ The final May plan is available as a reference; the autumn plan awaits confirmat
 
 ## Next Steps
 
-Follow up on the autumn plan's confirmation; after the event, add the data and continue the corresponding tasks.
+- AI: follow up on the autumn plan's confirmation; after the event, add the data and continue the corresponding tasks
 
 ## Execution Log
 

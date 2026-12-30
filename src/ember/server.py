@@ -14,7 +14,6 @@ from urllib.parse import parse_qs, quote, unquote, urlsplit
 
 from . import __version__, compat, i18n, language
 from .store import WorkspaceError, preview_kind
-from .executors import ExecutorRegistry
 import subprocess
 import sys
 
@@ -36,10 +35,9 @@ from .tasks import TaskService, PortableTaskStorage, TaskError
 class LocalServer(ThreadingHTTPServer):
     daemon_threads = True
 
-    def __init__(self, workspace, port=8783, *, executor_registry=None):
+    def __init__(self, workspace, port=8783):
         self.workspace = workspace
         self.tasks = TaskService(PortableTaskStorage(workspace))
-        self.executor_registry = executor_registry or ExecutorRegistry()
         self.csrf_token = secrets.token_urlsafe(32)
         self.restart_requested = False
         super().__init__(("127.0.0.1", port), Handler)
@@ -120,11 +118,10 @@ class Handler(BaseHTTPRequestHandler):
                 state = self.server.workspace.snapshot()
                 self.json({"status": "ready", "version": __version__, "tasks": len(state["tasks"]), "contract": contract})
             elif path == "/api/settings":
-                self.json({"execution_environment": self.server.executor_registry.snapshot(), "skills": self.registered_skills()})
+                self.json({"skills": self.registered_skills()})
             elif path == "/api/pages/settings":
                 from .pages import render_settings
-                environment = self.server.executor_registry.snapshot()
-                self.json({"html": render_settings(self.registered_skills(), environment), "revision": environment.get("revision")})
+                self.json({"html": render_settings(self.registered_skills())})
             elif path == "/api/pages/task":
                 # Server-rendered with the shared template; app.js inserts it and wires the materials.
                 from .pages import render_task
@@ -164,6 +161,9 @@ class Handler(BaseHTTPRequestHandler):
                 if result is None:
                     raise WorkspaceError("该整理报告不在当前工作区。", 404)
                 self.json(result)
+            elif path == "/api/board/search":
+                from .pages import board_search
+                self.json({"html": board_search(self.server.workspace.snapshot(), query.get("q", [""])[0])})
             elif path == "/api/home/search":
                 from .pages import home_search
                 self.json(home_search(self.server.workspace.snapshot(), query.get("q", [""])[0]))
@@ -271,23 +271,18 @@ class Handler(BaseHTTPRequestHandler):
                 "/api/tasks": w.create_task,
                 "/api/inbox/label": w.set_inbox_label,
                 "/api/context": w.build_context,
+                "/api/context/intro": w.build_intro_context,
+                "/api/context/new-project": w.build_project_context,
+                "/api/context/start": w.build_start_context,
                 "/api/review/context": w.build_review_context,
                 "/api/review/weekly-context": w.build_weekly_context,
                 "/api/reports": w.save_report,
-                "/api/executors/check": self.server.executor_registry.validate,
-                "/api/executors/save": self.server.executor_registry.save,
             }
             if path in routes:
                 result = routes[path](payload)
-            elif path == "/api/executors/discover":
-                if payload:
-                    raise WorkspaceError("查找只使用受限的本机安装目录，不接受自定义扫描参数。")
-                result = self.server.executor_registry.discover()
             elif path == "/api/reveal":
                 mode = payload.pop("mode", "reveal")
                 result = reveal(w.locate(payload), mode)
-            elif path == "/api/executors/open":
-                result = self.server.executor_registry.open_software(payload, w.path)
             elif path == "/api/update/install":
                 from .updates import install_update
                 result = install_update(w, payload)
