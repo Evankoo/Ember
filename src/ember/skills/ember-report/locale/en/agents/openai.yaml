@@ -1,0 +1,4 @@
+interface:
+  display_name: "Ember Reports"
+  short_description: "Daily and weekly reports from your task cards"
+  default_prompt: "Use $ember-report to produce yesterday's daily report."

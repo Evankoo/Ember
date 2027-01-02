@@ -39,7 +39,7 @@ class BootstrapTests(unittest.TestCase):
         self.assertEqual(state["tasks"], [])
         self.assertEqual(state["projects"], [])
         contract = verify_workspace_contract(workspace)
-        self.assertEqual(contract["skills"], ["ember-init", "ember", "ember-project", "ember-review", "ember-skill-authoring", "poster-from-references"])
+        self.assertEqual(contract["skills"], ["ember-init", "ember", "ember-project", "ember-review", "ember-report", "ember-skill-authoring", "poster-from-references"])
         for relative in CONTRACT_FILES:
             self.assertTrue((workspace.path / relative).stat().st_size)
         self.assertTrue((workspace.path / ".agents/skills/ember-init/scripts/bootstrap.py").is_file())
@@ -60,7 +60,7 @@ class BootstrapTests(unittest.TestCase):
         manifest = workspace._json("skills/manifest.json")
         resolver = (workspace.path / "skills/RESOLVER.md").read_text()
         required = ["Contract", "When to Use", "References", "Phases", "Output Format", "Anti-Patterns", "Tools Used"]
-        self.assertEqual(len(manifest["skills"]), 6)
+        self.assertEqual(len(manifest["skills"]), 7)
         for record in manifest["skills"]:
             text = (workspace.path / record["path"]).read_text()
             header = yaml.safe_load(text.split("---", 2)[1])

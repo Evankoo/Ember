@@ -103,7 +103,7 @@ class HTTPTests(unittest.TestCase):
     def test_health_requires_installed_workspace_contract(self):
         health = self.data("/api/health")
         self.assertEqual(health["status"], "ready")
-        self.assertEqual(health["contract"]["skills"], ["ember-init", "ember", "ember-project", "ember-review", "ember-skill-authoring", "poster-from-references"])
+        self.assertEqual(health["contract"]["skills"], ["ember-init", "ember", "ember-project", "ember-review", "ember-report", "ember-skill-authoring", "poster-from-references"])
         # Deleting a Skill's folder leaves the workbench working, required Skill or not.
         for name in ("poster-from-references", "ember"):
             shutil.rmtree(self.root / ".agents/skills" / name)
@@ -125,8 +125,8 @@ class HTTPTests(unittest.TestCase):
         manifest_path.write_text(json.dumps(manifest))
         before = {str(path.relative_to(self.root)): path.read_bytes() for path in self.root.rglob("*") if path.is_file()}
         settings = self.data("/api/settings")
-        self.assertEqual({item["name"] for item in settings["skills"]}, set(["ember-init", "ember", "ember-project", "ember-review", "ember-skill-authoring", "poster-from-references"]))
-        self.assertEqual(len(settings["skills"]), 6)
+        self.assertEqual({item["name"] for item in settings["skills"]}, set(["ember-init", "ember", "ember-project", "ember-review", "ember-report", "ember-skill-authoring", "poster-from-references"]))
+        self.assertEqual(len(settings["skills"]), 7)
         self.assertEqual(set(settings), {"skills"})
         for retired in ("discover", "check", "save", "open"):
             self.assertEqual(self.request(f"/api/executors/{retired}", "POST", {})[0], 404)

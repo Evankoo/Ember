@@ -32,7 +32,7 @@ from .store import WorkspaceError, _parse_markdown, shared_prompt
 PACKAGE = Path(__file__).resolve().parent
 FINGERPRINTS = PACKAGE / "upgrade-fingerprints.json"
 LANGUAGES = lang.LANGUAGES
-SKILLS = ("ember", "ember-project", "ember-review", "ember-skill-authoring", "poster-from-references")
+SKILLS = ("ember", "ember-project", "ember-review", "ember-report", "ember-skill-authoring", "poster-from-references")
 BACKUPS = ".ember/upgrade-backups"
 # The line `ember-init` cleanup removes from RESOLVER.md once onboarding is complete.
 INIT_ROUTE = "/ember-init/SKILL.md"

@@ -10,6 +10,7 @@ The folder holding this file is Ember's **system folder** on this computer (defa
 | Daily work entry Skill | system folder .agents/skills/ember/SKILL.md |
 | Project/system creation Skill | system folder .agents/skills/ember-project/SKILL.md |
 | Task review Skill | system folder .agents/skills/ember-review/SKILL.md |
+| Daily and weekly report Skill | system folder .agents/skills/ember-report/SKILL.md |
 | Skill authoring Skill | system folder .agents/skills/ember-skill-authoring/SKILL.md |
 | Posters-from-references Skill | system folder .agents/skills/poster-from-references/SKILL.md |
 | Skill registry and routes | system folder skills/manifest.json, skills/RESOLVER.md |

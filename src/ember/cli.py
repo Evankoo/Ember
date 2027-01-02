@@ -46,6 +46,12 @@ def main(argv=None):
     serve.add_argument("--port", type=int, default=8783)
     check = commands.add_parser("check", help="读取并校验工作区")
     check.add_argument("--workspace", type=Path, help="默认使用本机登记的工作区")
+    report = commands.add_parser("report", help="按任务卡统计日报或周报；只读，不改任务")
+    report.add_argument("kind", choices=("daily", "weekly"))
+    report.add_argument("--date", default="", help="日报日期 YYYY-MM-DD；默认昨天")
+    report.add_argument("--week", default="", help="周报的周 YYYY-Www；默认上一个完整的自然周")
+    report.add_argument("--json", action="store_true", help="输出统计数据，不输出成文")
+    report.add_argument("--workspace", type=Path, help="默认使用本机登记的工作区")
     delivery = commands.add_parser("delivery", help="把 AI 放进任务交付目录的文件登记为草稿交付")
     delivery.add_argument("task_id")
     delivery.add_argument("--workspace", type=Path, help="默认使用本机登记的工作区")
@@ -165,6 +171,12 @@ def main(argv=None):
         elif args.command == "delivery":
             result = workspace.register_delivery(args.task_id)
             say(f"已登记草稿交付：{result['folder']}" if result["changed"] else f"已登记过：{result['folder']}（{result['state']}），未改动")
+        elif args.command == "report":
+            from . import report as reports
+            if args.week if args.kind == "daily" else args.date:
+                raise WorkspaceError("日报用 --date，周报用 --week。")
+            data = reports.build(workspace, args.kind, args.date or args.week)
+            print(json.dumps(data, ensure_ascii=False, indent=2) if args.json else reports.render(data, workspace.language).rstrip("\n"))
         elif args.command == "check":
             from .bootstrap import verify_workspace_contract
             verify_workspace_contract(workspace)

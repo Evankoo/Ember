@@ -1,7 +1,7 @@
 ---
 name: ember
-version: 3.5.0
-description: 本机余烬的日常入口，在任何目录都可使用。当用户说“接着上次”“继续之前的任务或方案”、问之前和 AI 定过什么，或开始一项多步骤、之后还要继续的工作时使用：找到本机余烬工作区和当前目录对应的项目，续接或建立任务卡，记录目标、资料、结果与下一步，并验证结果。普通问答和一次性只读检索不建卡；首次安装读取发行包或程序自带的 ember-init；完成后本库可移除该一次性向导。
+version: 3.6.0
+description: 本机余烬的日常入口，在任何目录都可使用。当用户说“接着上次”“继续之前的任务或方案”、问之前和 AI 定过什么，或开始一项多步骤、之后还要继续的工作时使用：找到本机余烬工作区和当前目录对应的项目，续接或建立任务卡，记录目标、资料、结果与下一步，并验证结果。用户要日报、周报时转到系统目录里的 ember-report。普通问答和一次性只读检索不建卡；首次安装读取发行包或程序自带的 ember-init；完成后本库可移除该一次性向导。
 triggers: [接着上次, 继续之前的任务, 之前的方案, 之前和 AI 定过什么, 记到余烬, 继续余烬任务, 建立任务, 查看已有任务或资料, 登记资料, 正式交付]
 tools: [read_file, terminal, browser]
 mutating: true
@@ -38,6 +38,7 @@ writes_pages: false
 - `templates/task-card.md` 只落实创建格式；`skills/manifest.json` 登记实际可用 Skill。
 - 安装版本的 `Workspace` / HTTP 接口约定见余烬仓库 `docs/api.md`；使用受控方法，不绕过检查直接改台账。
 - 新建项目查重、方案与确认登记见工作区 `.agents/skills/ember-project/SKILL.md`。
+- 日报、周报（“昨天做了什么”“写周报”）：读取系统目录 `.agents/skills/ember-report/SKILL.md`，只读统计，不建卡。
 - 新增或修改用户自己的 Skill 时，按余烬仓库 `docs/skill-authoring.md` 的写法与登记方式。
 
 ## Phases

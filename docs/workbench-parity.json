@@ -394,6 +394,21 @@
       "reason": "开源版独有：项目页“新建任务”"
     },
     {
+      "id": "system:only-local:.bd-card.bd-row > .bd-ask",
+      "status": "intentional",
+      "reason": "数据：完整版所选系统当时有等用户处理的任务卡，示例系统没有；两边用同一份页面代码"
+    },
+    {
+      "id": "system:only-local:.bd-card.bd-row > .bd-icon.wait",
+      "status": "intentional",
+      "reason": "数据：完整版所选系统当时有等用户处理的任务卡，示例系统没有；两边用同一份页面代码"
+    },
+    {
+      "id": "system:only-local:.bd-group > .bd-wait",
+      "status": "intentional",
+      "reason": "数据：完整版所选系统当时有等用户处理的任务卡，示例系统没有；两边用同一份页面代码"
+    },
+    {
       "id": "system:only-local:.bd-fold > .bd-empty",
       "status": "intentional",
       "reason": "数据：较早完成的任务卡较多时才出现指向全部任务卡的链接"

@@ -1,0 +1,4 @@
+interface:
+  display_name: "余烬日报与周报"
+  short_description: "按任务卡生成日报和周报"
+  default_prompt: "使用 $ember-report 生成昨天的日报。"

@@ -1,7 +1,7 @@
 ---
 name: ember
-version: 3.5.0
-description: The daily entry to Ember on this computer, usable from any folder. Use it when the user says “pick up where we left off”, asks to continue an earlier task or plan, asks what was agreed with AI before, or starts multi-step work that will continue later. It finds this computer's Ember workspace and the project for the current folder, continues or creates a task card, records the goal, materials, result and next steps, and verifies the result. Plain questions and one-off read-only lookups get no card; a first installation reads ember-init from the release package or the program; after completion this library can remove that one-time guide.
+version: 3.6.0
+description: The daily entry to Ember on this computer, usable from any folder. Use it when the user says “pick up where we left off”, asks to continue an earlier task or plan, asks what was agreed with AI before, or starts multi-step work that will continue later. It finds this computer's Ember workspace and the project for the current folder, continues or creates a task card, records the goal, materials, result and next steps, and verifies the result. For a daily or weekly report it moves to ember-report in the system folder. Plain questions and one-off read-only lookups get no card; a first installation reads ember-init from the release package or the program; after completion this library can remove that one-time guide.
 triggers: [pick up where we left off, continue the earlier task, the earlier plan, what did we agree with AI, record it in Ember, continue the Ember task, create a task, look up existing tasks or materials, record materials, final delivery]
 tools: [read_file, terminal, browser]
 mutating: true
@@ -39,6 +39,7 @@ Continuing earlier work from any folder, continuing an existing task, creating a
 - `templates/task-card.md` only fixes the creation format; `skills/manifest.json` records the Skills actually available.
 - The installed version's `Workspace` / HTTP API is described in `docs/api.md` of the Ember repository; use the controlled methods and never edit ledgers directly to bypass the checks.
 - Duplicate checks, plans and confirmed registration for new projects are in the workspace's `.agents/skills/ember-project/SKILL.md`.
+- Daily and weekly reports (“what did I do yesterday”, “weekly report”): read `.agents/skills/ember-report/SKILL.md` in the system folder; it only counts, and needs no task card.
 - When adding or changing the user's own Skills, follow the format and registration in `docs/skill-authoring.md` of the Ember repository.
 
 ## Phases

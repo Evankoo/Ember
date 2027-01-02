@@ -627,6 +627,14 @@ class Workspace:
                 if "closed_undelivered" in metadata and (metadata["closed_undelivered"] is not True or metadata["status"] != "completed"
                                                          or metadata["artifact_mode"] != "delivery" or "delivery" in metadata):
                     raise WorkspaceError(f"{relative} 的 closed_undelivered 只用于未产出文件、已关闭的 delivery 任务。")
+                if "completed_at" in metadata:
+                    try:
+                        valid = metadata["status"] == "completed" and bool(_TIME.fullmatch(metadata["completed_at"]))
+                        datetime.fromisoformat(metadata["completed_at"])
+                    except (TypeError, ValueError):
+                        valid = False
+                    if not valid:
+                        raise WorkspaceError(f"{relative} 的 completed_at 由完成任务时写入，只用于已完成任务，格式为 YYYY-MM-DD HH:MM:SS+08:00。")
                 if not isinstance(metadata["title"], str) or not metadata["title"].strip() or len(metadata["title"]) > self.v.title_limit:
                     raise WorkspaceError(f"任务标题必须为 1–{self.v.title_limit} 字符。")
                 if "..." in metadata["title"] or "…" in metadata["title"] or "\n" in metadata["title"] or "\r" in metadata["title"]:
@@ -931,7 +939,7 @@ class Workspace:
                               "outputs": [item["id"] for item in owned if item["kind"] in ("draft", "formal")],
                               "related": metadata.get("related_task_ids", []), "important": identifier in views["important_task_ids"],
                               "long_term": metadata.get("long_term") is True, "matter": metadata.get("matter", ""),
-                              "created_at": metadata["created_at"], "path": self._rel(path),
+                              "created_at": metadata["created_at"], "completed_at": metadata.get("completed_at", ""), "path": self._rel(path),
                               "closed_undelivered": metadata.get("closed_undelivered") is True,
                               "executor": metadata.get("executor", ""), "skills_used": metadata.get("skills_used", [])})
             inbox = []
@@ -1520,7 +1528,7 @@ class Workspace:
                 stamp = _now()
                 metadata["status"] = "completed"
                 metadata["artifact_mode"] = "delivery"
-                metadata["updated_at"] = stamp
+                metadata["updated_at"] = metadata["completed_at"] = stamp
                 metadata["delivery"] = {"state": "final", "folder": f"{self._rel(target)}/", "promoted_at": stamp, "fingerprint": checksum}
                 parts = _sections(body, self.v)
                 parts.pop("下一步", None)
@@ -1563,7 +1571,7 @@ class Workspace:
                 raise WorkspaceError("已存在同 ID 的完成任务卡。", 409)
             stamp = _now()
             metadata["status"] = "completed"
-            metadata["updated_at"] = stamp
+            metadata["updated_at"] = metadata["completed_at"] = stamp
             if undelivered:
                 metadata["closed_undelivered"] = True
             parts = _sections(body, self.v)

@@ -53,7 +53,8 @@ set_inbox_label(payload)              # id,label,revision；标签不移动文�
 build_context(payload)               # request,relation:new|continue|based,task_id?,file_ids? -> {text}
 build_review_context(payload)        # task_ids:[] -> {text}，仅建议不改任务
 save_report(payload)                 # title,content,mode:selected|weekly,task_ids:[]；整理提示词让 AI 用它保存报告，只记录建议
-bootstrap.add_bundled_skills(workspace)  # 补装缺少的 ember-review、ember-skill-authoring、poster-from-references（restore=False 时不装回用户删掉的）并登记 manifest 与 Resolver；只新增，已有同名文件夹时拒绝；命令行 `ember add-skills`
+report.build(workspace, "daily"|"weekly", ""|日期|周)  # 只读统计，不写文件；report.render(data, language) 出 Markdown；命令行 `ember report daily|weekly [--date YYYY-MM-DD|--week YYYY-Www] [--json]`。completed_at 由 promote_task / complete_task 写入；0.31.0 以前关闭的卡没有它，按 updated_at 算并在 estimated 计数
+bootstrap.add_bundled_skills(workspace)  # 补装缺少的 ember-review、ember-report、ember-skill-authoring、poster-from-references（restore=False 时不装回用户删掉的）并登记 manifest 与 Resolver；只新增，已有同名文件夹时拒绝；命令行 `ember add-skills`
 ```
 
 `executor` 是真实执行工具或界面，不是模型名；`skills_used` 是实际调用的非空、无重复 Skill 名称列表。创建时未传则沿用 `manual` 与 `['ember']` 的既有默认值。续接更新只替换最新 AI 工具，并把新 Skill 去重追加到原有历史，不改变项目、生命周期或交付。空值、非文本、多行名称及重复列表在写入前拒绝。这些字段不会启动执行器或安装 Skill；Agent 应按实际执行填写，而不是依赖默认值猜测历史。
@@ -70,7 +71,7 @@ bootstrap.add_bundled_skills(workspace)  # 补装缺少的 ember-review、ember-
 version, workspace_name, revision, inbox_revision, project_order
 projects: [{id,name,kind:project|system,description,focus,overview,overview_updated,timeline:[{date,title,text}]}]（overview_updated 为项目说明文件最后修改时间）
 tasks: [{id,title,project,work_type,kind:task|task_line,status,date,updated_at,artifact_mode,goal,description,current,next,
-         logs:[{date,text}],inputs:[file_id],outputs:[file_id],related:[task_id],important:bool,long_term:bool,closed_undelivered:bool}]
+         completed_at,logs:[{date,text}],inputs:[file_id],outputs:[file_id],related:[task_id],important:bool,long_term:bool,closed_undelivered:bool}]
 files: [{id,taskId,project,name,kind:input|draft|formal|inbox,relative_path,bytes,media_type,purpose}]
 inbox: [{id,name,relative_path,is_dir,label,fingerprint,bytes,file_count}]
 reports: [{id,title,date,mode,content,related_task_ids}]

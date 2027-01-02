@@ -76,6 +76,7 @@ def _record(metadata: dict, body: str, path: Path, lifecycle: str, source_bytes:
             'next': parts.get('下一步', ''), 'execution_log': parts.get('执行日志', ''),
             'executor': metadata.get('executor', ''), 'skills_used': metadata.get('skills_used', []),
             'created_at': str(metadata.get('created_at', '')), 'updated_at': str(metadata.get('updated_at', '')),
+            'completed_at': str(metadata.get('completed_at', '')),
             'related_task_ids': metadata.get('related_task_ids', []),
             'long_term': metadata.get('long_term') is True, 'matter': metadata.get('matter', ''),
             'closed_undelivered': metadata.get('closed_undelivered') is True,
